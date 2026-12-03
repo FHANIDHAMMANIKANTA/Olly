@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { afterEach, describe, it } from 'node:test';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  url: 'http://localhost:5173/',
+});
+
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  localStorage: dom.window.localStorage,
+  sessionStorage: dom.window.sessionStorage,
+  HTMLElement: dom.window.HTMLElement,
+  SVGElement: dom.window.SVGElement,
+  Element: dom.window.Element,
+  Node: dom.window.Node,
+  getComputedStyle: dom.window.getComputedStyle,
+  requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
+  cancelAnimationFrame: (id: number) => clearTimeout(id),
+});
+Object.defineProperty(globalThis, 'navigator', {
+  value: dom.window.navigator,
+  configurable: true,
+});
+
+const React = await import('react');
+const { render, fireEvent, cleanup } = await import('@testing-library/react');
+const { MemoryRouter } = await import('react-router-dom');
+const { LandingPage } = await import('../pages/LandingPage');
+const { LoginPage, RegisterPage } = await import('../pages/AuthPages');
+const { ToastProvider } = await import('../components/ui/Primitives');
+
+function wrap(node: React.ReactElement) {
+  return React.createElement(
+    ToastProvider,
+    null,
+    React.createElement(MemoryRouter, null, node)
+  );
+}
+
+describe('Olly Frontend UI Smoke & Component Tests', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders LandingPage with Olly branding and switches interactive preview tabs', () => {
+    const { getByText, getAllByText } = render(wrap(React.createElement(LandingPage, null)));
+
+    assert.ok(getAllByText('Olly').length >= 1);
+    assert.ok(getByText('Everything Your Team Needs to Work Better Together.'));
+    assert.ok(getByText('#engineering — Live Release Sync'));
+
+    fireEvent.click(getByText('Projects & Kanban'));
+    assert.ok(getByText('Olly 1.0 Launch — Sprint Board'));
+  });
+
+  it('renders LoginPage with email and password form fields', () => {
+    const { getByText, getByLabelText } = render(wrap(React.createElement(LoginPage, null)));
+    assert.ok(getByText('Sign in to Olly'));
+    const emailInput = getByLabelText('Email address') as HTMLInputElement;
+    fireEvent.change(emailInput, { target: { value: 'jordan@company.com' } });
+    assert.equal(emailInput.value, 'jordan@company.com');
+  });
+
+  it('renders RegisterPage and updates password strength indicator', () => {
+    const { getByText, getByLabelText } = render(wrap(React.createElement(RegisterPage, null)));
+    const pwInput = getByLabelText('Password') as HTMLInputElement;
+    fireEvent.change(pwInput, { target: { value: 'StrongPass123!' } });
+    assert.ok(getByText('Password strength: Strong'));
+  });
+});

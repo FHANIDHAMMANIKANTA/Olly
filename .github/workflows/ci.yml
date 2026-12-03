@@ -1,0 +1,41 @@
+name: Olly CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package & prepare Prisma
+        run: |
+          npm run build --workspace=@olly/shared
+          cp .env.example apps/api/.env
+          npm run db:migrate --workspace=@olly/api
+
+      - name: Lint / Typecheck
+        run: npm run lint
+
+      - name: Run API integration tests
+        run: npm run test --workspace=@olly/api
+
+      - name: Build production bundles
+        run: npm run build
+
+      - name: Verify Docker images build
+        run: |
+          docker build -f infra/Dockerfile.api -t olly-api:ci .
+          docker build -f infra/Dockerfile.web -t olly-web:ci .

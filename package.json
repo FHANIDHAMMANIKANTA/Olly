@@ -1,0 +1,28 @@
+{
+  "name": "olly-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Olly - Complete Workplace Communication & Team Collaboration SaaS Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --workspace=@olly/api\" \"npm run dev --workspace=@olly/web\"",
+    "dev:api": "npm run dev --workspace=@olly/api",
+    "dev:web": "npm run dev --workspace=@olly/web",
+    "build": "npm run build --workspace=@olly/shared && npm run build --workspace=@olly/api && npm run build --workspace=@olly/web",
+    "test": "npm run test --workspace=@olly/api && npm run test --workspace=@olly/web",
+    "test:api": "npm run test --workspace=@olly/api",
+    "test:web": "npm run test --workspace=@olly/web",
+    "test:e2e": "npx playwright test",
+    "lint": "npm run lint --workspace=@olly/api && npm run lint --workspace=@olly/web",
+    "db:prepare": "node apps/api/scripts/prepare-db.mjs",
+    "db:migrate": "npm run db:migrate --workspace=@olly/api",
+    "db:seed": "npm run db:seed --workspace=@olly/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
