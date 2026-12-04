@@ -4,7 +4,7 @@ import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
 import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
-import { getSupabaseClient } from '@/lib/supabase';
+import { checkSupabaseGoogleEnabled, getSupabaseClient } from '@/lib/supabase';
 import { useAuthStore, type UserProfile, type WorkspaceSummary } from '@/stores/authStore';
 
 function getPasswordStrength(pw: string) {
@@ -84,9 +84,12 @@ function GoogleAuthSection({
 
     const supabase = getSupabaseClient(providers?.supabase);
     if (supabase) {
-      if (providers?.supabase && providers.supabase.googleEnabled === false) {
+      const liveGoogleEnabled =
+        providers?.supabase?.googleEnabled ??
+        (await checkSupabaseGoogleEnabled(providers?.supabase));
+      if (liveGoogleEnabled === false) {
         onError(
-          `Enable the Google provider in Supabase Dashboard -> Authentication -> Providers -> Google, and add Redirect URL: ${appUrl('/oauth/callback')}`
+          `Enable the Google provider in Supabase Dashboard -> Authentication -> Sign In / Providers -> Google, and add Redirect URL: ${appUrl('/oauth/callback')}`
         );
         return;
       }

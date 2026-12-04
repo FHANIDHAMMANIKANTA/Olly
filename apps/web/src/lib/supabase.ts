@@ -30,3 +30,22 @@ export function getSupabaseClient(runtimeConfig?: {
   cachedKey = cacheId;
   return cachedClient;
 }
+
+export async function checkSupabaseGoogleEnabled(runtimeConfig?: {
+  url?: string | null;
+  publishableKey?: string | null;
+}): Promise<boolean | null> {
+  const url = (runtimeConfig?.url || ENV_SUPABASE_URL).trim().replace(/\/$/, '');
+  const key = (runtimeConfig?.publishableKey || ENV_SUPABASE_KEY).trim();
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: key },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { external?: { google?: boolean } };
+    return Boolean(data.external?.google);
+  } catch {
+    return null;
+  }
+}
