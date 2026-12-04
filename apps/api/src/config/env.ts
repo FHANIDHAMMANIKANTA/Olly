@@ -11,7 +11,8 @@ export const env = {
   PORT: Number(process.env.PORT || 4000),
   APP_NAME: process.env.APP_NAME || 'Olly',
   APP_URL: process.env.APP_URL || 'http://localhost:5173',
-  API_URL: process.env.API_URL || 'http://localhost:4000',
+  API_URL:
+    process.env.API_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:4000',
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:5173',
   DATABASE_URL: process.env.DATABASE_URL || 'file:./dev.db',
   REDIS_URL: process.env.REDIS_URL || '',

@@ -24,4 +24,4 @@ COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
 RUN mkdir -p /app/apps/api/storage/uploads
 EXPOSE 4000
-CMD ["sh", "-c", "cd /app/apps/api && npx prisma db push --schema=prisma/schema.prisma && node dist/server.js"]
+CMD ["sh", "-c", "cd /app/apps/api && for i in 1 2 3 4 5; do npx prisma db push --schema=prisma/schema.prisma && break || sleep 3; done && node dist/server.js"]

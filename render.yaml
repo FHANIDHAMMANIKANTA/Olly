@@ -16,9 +16,7 @@ services:
       - key: APP_URL
         value: https://fhanidhammanikanta.github.io/Olly
       - key: CORS_ORIGIN
-        value: https://fhanidhammanikanta.github.io
-      - key: API_URL
-        sync: false
+        value: https://fhanidhammanikanta.github.io,http://localhost:5173
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -28,16 +26,14 @@ services:
       - key: ENCRYPTION_KEY
         generateValue: true
       - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
+        value: 575478853883-lkkkq7c38iq8v9asl1eost0o0pfilqfb.apps.googleusercontent.com
       - key: SUPABASE_URL
-        sync: false
+        value: https://myzqpdirpbjhaxsxshxt.supabase.co
       - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false
+        value: sb_publishable_Oj6B60Jy2iE2aHFhpALLJg_imzldCUa
       - key: SUPABASE_JWKS_URL
+        value: https://myzqpdirpbjhaxsxshxt.supabase.co/auth/v1/.well-known/jwks.json
+      - key: SUPABASE_SECRET_KEY
         sync: false
       - key: DATABASE_URL
         fromDatabase:
