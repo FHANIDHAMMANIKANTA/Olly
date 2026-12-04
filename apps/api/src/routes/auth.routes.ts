@@ -8,6 +8,16 @@ import { prisma } from '../db/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/audit.service.js';
 import { sendTransactionalEmail } from '../services/email.service.js';
+import {
+  getSupabaseAuthSettings,
+  isSupabaseClientConfigured,
+  isSupabaseConfigured,
+  syncMemberToSupabaseDatastore,
+  syncSupabaseAuthUser,
+  syncUserToSupabaseDatastore,
+  syncWorkspaceToSupabaseDatastore,
+  verifySupabaseAccessToken,
+} from '../services/supabase.service.js';
 import { createWorkspaceWithDefaults } from '../services/workspace.service.js';
 import {
   generateOtpCode,
@@ -121,6 +131,27 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
     });
 
     setAuthCookies(res, accessToken, refreshToken, false);
+    void syncSupabaseAuthUser({
+      email: user.email,
+      password: body.password,
+      fullName: user.fullName,
+      emailConfirm: true,
+    });
+    void syncUserToSupabaseDatastore({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      displayName: user.displayName,
+      emailVerified: user.emailVerified,
+    });
+    void syncWorkspaceToSupabaseDatastore({
+      id: workspace.id,
+      name: workspace.name,
+      slug: workspace.slug,
+      description: workspace.description,
+      country: workspace.country,
+      ownerId: user.id,
+    });
     await recordAuditLog({
       workspaceId: workspace.id,
       actorId: user.id,
@@ -704,19 +735,183 @@ async function acceptPendingInvitesForUser(
   return accepted;
 }
 
-authRouter.get('/oauth/providers', (_req, res) => {
+authRouter.get('/oauth/providers', async (_req, res) => {
   const apiBase = env.API_URL.replace(/\/$/, '');
+  const supabaseSettings = await getSupabaseAuthSettings();
   sendSuccess(res, {
     google: {
       configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
       callbackUrl: `${apiBase}/api/auth/oauth/google/callback`,
       requiredEnv: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
     },
+    supabase: {
+      configured: isSupabaseConfigured(),
+      clientConfigured: isSupabaseClientConfigured(),
+      url: isSupabaseClientConfigured() ? env.SUPABASE_URL : null,
+      publishableKey: isSupabaseClientConfigured() ? env.SUPABASE_PUBLISHABLE_KEY : null,
+      googleEnabled: supabaseSettings.googleEnabled,
+      emailEnabled: supabaseSettings.emailEnabled,
+    },
     microsoft: {
       configured: Boolean(env.MICROSOFT_CLIENT_ID && env.MICROSOFT_CLIENT_SECRET),
       requiredEnv: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
     },
   });
+});
+
+authRouter.post('/supabase', authLimiter, async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const schema = z.object({
+      accessToken: z.string().min(10).optional(),
+      inviteToken: z.string().optional().nullable(),
+      workspaceName: z.string().trim().min(2).max(100).optional(),
+      companyName: z.string().trim().min(2).max(100).optional(),
+      country: z.string().trim().min(2).max(80).optional(),
+    });
+    const body = schema.parse(req.body || {});
+    const rawToken = body.accessToken || headerToken;
+    if (!rawToken) {
+      throw new AppError(401, 'MISSING_TOKEN', 'Supabase access token is required');
+    }
+
+    const identity = await verifySupabaseAccessToken(rawToken);
+
+    let user = await prisma.user.findUnique({ where: { email: identity.email } });
+    if (user?.deletedAt || user?.isDeactivated) {
+      throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated');
+    }
+
+    const firstName = identity.fullName.split(' ')[0] || 'My';
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email: identity.email,
+          fullName: identity.fullName,
+          displayName: firstName,
+          avatarUrl: identity.avatarUrl,
+          emailVerified: identity.emailVerified,
+          oauthProvider: identity.provider,
+          oauthId: identity.supabaseUserId,
+        },
+      });
+    } else {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailVerified: user.emailVerified || identity.emailVerified,
+          oauthProvider: user.oauthProvider || identity.provider,
+          oauthId: user.oauthId || identity.supabaseUserId,
+          avatarUrl: user.avatarUrl || identity.avatarUrl,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+      });
+    }
+
+    await acceptPendingInvitesForUser(user.id, identity.email, body.inviteToken || undefined);
+
+    let memberships = await prisma.workspaceMember.findMany({
+      where: { userId: user.id, isDeactivated: false },
+      include: {
+        workspace: true,
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+
+    if (memberships.filter((m) => !m.workspace.deletedAt).length === 0) {
+      const wsName = body.workspaceName || `${firstName}'s Workspace`;
+      const desc = body.companyName ? `${body.companyName} workspace` : `${identity.fullName}'s team workspace`;
+      const created = await createWorkspaceWithDefaults({
+        ownerId: user.id,
+        name: wsName,
+        description: desc,
+        country: body.country || 'Global',
+      });
+      void syncWorkspaceToSupabaseDatastore({
+        id: created.workspace.id,
+        name: created.workspace.name,
+        slug: created.workspace.slug,
+        description: created.workspace.description,
+        country: created.workspace.country,
+        ownerId: user.id,
+      });
+      memberships = await prisma.workspaceMember.findMany({
+        where: { userId: user.id, isDeactivated: false },
+        include: {
+          workspace: true,
+          role: { include: { permissions: { include: { permission: true } } } },
+        },
+      });
+    }
+
+    void syncUserToSupabaseDatastore({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      oauthProvider: user.oauthProvider,
+      emailVerified: user.emailVerified,
+    });
+    for (const m of memberships) {
+      if (!m.workspace.deletedAt) {
+        void syncMemberToSupabaseDatastore({
+          id: m.id,
+          workspaceId: m.workspaceId,
+          userId: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          roleName: m.role.name,
+          department: m.department,
+          isDeactivated: m.isDeactivated,
+        });
+      }
+    }
+
+    const sessionId = generateSecureToken(16);
+    const refreshToken = signRefreshToken({ sub: user.id, sessionId });
+    const accessToken = signAccessToken({
+      sub: user.id,
+      email: user.email,
+      sessionId,
+      isSystemAdmin: user.isSystemAdmin,
+    });
+
+    await prisma.userSession.create({
+      data: {
+        id: sessionId,
+        userId: user.id,
+        refreshTokenHash: hashToken(refreshToken),
+        userAgent: req.headers['user-agent'] || null,
+        ipAddress: req.ip || null,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    setAuthCookies(res, accessToken, refreshToken, true);
+    sendSuccess(res, {
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        displayName: user.displayName,
+        avatarUrl: user.avatarUrl,
+        emailVerified: user.emailVerified,
+      },
+      workspaces: memberships
+        .filter((m) => !m.workspace.deletedAt)
+        .map((m) => ({
+          ...m.workspace,
+          role: m.role.name,
+          permissions: m.role.permissions.map((rp) => rp.permission.key),
+        })),
+      accessToken,
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 authRouter.get('/oauth/google', (req, res) => {

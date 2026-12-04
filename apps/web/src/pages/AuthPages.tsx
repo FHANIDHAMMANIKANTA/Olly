@@ -4,6 +4,7 @@ import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
 import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
+import { getSupabaseClient } from '@/lib/supabase';
 import { useAuthStore, type UserProfile, type WorkspaceSummary } from '@/stores/authStore';
 
 function getPasswordStrength(pw: string) {
@@ -21,6 +22,14 @@ interface OAuthProvidersResponse {
     configured: boolean;
     callbackUrl?: string;
   };
+  supabase?: {
+    configured: boolean;
+    clientConfigured: boolean;
+    url?: string | null;
+    publishableKey?: string | null;
+    googleEnabled?: boolean;
+    emailEnabled?: boolean;
+  };
 }
 
 function GoogleAuthSection({
@@ -30,8 +39,7 @@ function GoogleAuthSection({
   inviteToken: string | null;
   onError: (msg: string) => void;
 }) {
-  const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
-  const [callbackUrl, setCallbackUrl] = useState<string>('');
+  const [providers, setProviders] = useState<OAuthProvidersResponse | null>(null);
   const [apiMissing, setApiMissing] = useState(false);
 
   useEffect(() => {
@@ -43,13 +51,18 @@ function GoogleAuthSection({
     apiRequest<OAuthProvidersResponse>('/auth/oauth/providers', { workspaceId: null })
       .then((res) => {
         if (cancelled) return;
-        setGoogleConfigured(Boolean(res.google?.configured));
-        setCallbackUrl(res.google?.callbackUrl || '');
+        setProviders(res);
         setApiMissing(false);
+        if (res.supabase?.url && res.supabase?.publishableKey) {
+          getSupabaseClient({
+            url: res.supabase.url,
+            publishableKey: res.supabase.publishableKey,
+          });
+        }
       })
       .catch(() => {
         if (cancelled) return;
-        setGoogleConfigured(false);
+        setProviders(null);
         if (!API_ORIGIN && !isLocalHost) {
           setApiMissing(true);
         }
@@ -60,25 +73,50 @@ function GoogleAuthSection({
     };
   }, []);
 
-  function handleGoogleContinue() {
+  async function handleGoogleContinue() {
+    if (providers?.google?.configured) {
+      const startUrl = new URL(`${API_ORIGIN}/api/auth/oauth/google`, window.location.origin);
+      startUrl.searchParams.set('redirect', appUrl('/oauth/callback'));
+      if (inviteToken) startUrl.searchParams.set('invite', inviteToken);
+      window.location.href = startUrl.toString();
+      return;
+    }
+
+    const supabase = getSupabaseClient(providers?.supabase);
+    if (supabase) {
+      if (providers?.supabase && providers.supabase.googleEnabled === false) {
+        onError(
+          `Enable the Google provider in Supabase Dashboard -> Authentication -> Providers -> Google, and add Redirect URL: ${appUrl('/oauth/callback')}`
+        );
+        return;
+      }
+      const redirectTo = inviteToken
+        ? appUrl(`/oauth/callback?invite=${encodeURIComponent(inviteToken)}`)
+        : appUrl('/oauth/callback');
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        onError(error.message || 'Google Sign-In via Supabase failed');
+      }
+      return;
+    }
+
     if (apiMissing) {
       onError(
         'Backend API is not connected to this static site yet. Deploy Olly API (e.g. via render.yaml), set VITE_API_URL in GitHub Actions Variables, and re-run Deploy Web to GitHub Pages.'
       );
       return;
     }
-    if (googleConfigured === false) {
-      onError(
-        `Google Sign-In needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on your Olly API server${
-          callbackUrl ? ` (Authorized redirect URI: ${callbackUrl})` : ''
-        }.`
-      );
-      return;
-    }
-    const startUrl = new URL(`${API_ORIGIN}/api/auth/oauth/google`, window.location.origin);
-    startUrl.searchParams.set('redirect', appUrl('/oauth/callback'));
-    if (inviteToken) startUrl.searchParams.set('invite', inviteToken);
-    window.location.href = startUrl.toString();
+
+    onError(
+      `Google Sign-In needs Supabase Google Auth enabled or GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET configured${
+        providers?.google?.callbackUrl
+          ? ` (Authorized redirect URI: ${providers.google.callbackUrl})`
+          : ''
+      }.`
+    );
   }
 
   return (
@@ -99,7 +137,7 @@ function GoogleAuthSection({
         type="button"
         variant="outline"
         className="w-full justify-center gap-2.5"
-        onClick={handleGoogleContinue}
+        onClick={() => void handleGoogleContinue()}
       >
         <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -137,40 +175,88 @@ export function OAuthCallbackPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const setSession = useAuthStore((s) => s.setSession);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const oauthErr = searchParams.get('oauth_error');
+    let cancelled = false;
+    const oauthErr = searchParams.get('oauth_error') || searchParams.get('error_description');
     if (oauthErr) {
       setError(oauthErr);
       return;
     }
 
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-    const token = hashParams.get('token');
-    if (!token) {
-      setError('Missing Google authentication token. Please sign in again.');
-      return;
-    }
+    const directToken = hashParams.get('token');
+    const supabaseAccessToken = hashParams.get('access_token');
+    const authCode = searchParams.get('code');
+    const inviteToken = searchParams.get('invite');
 
-    setAccessToken(token);
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-
-    useAuthStore
-      .getState()
-      .loadMe()
-      .then(() => {
+    async function completeAuth() {
+      if (directToken) {
+        setAccessToken(directToken);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        await useAuthStore.getState().loadMe();
+        if (cancelled) return;
         if (useAuthStore.getState().user) {
           toast('Signed in with Google', 'success');
           navigate('/app', { replace: true });
         } else {
           setError('Could not load your Olly workspace after Google Sign-In.');
         }
-      })
-      .catch(() => {
-        setError('Could not complete Google Sign-In.');
+        return;
+      }
+
+      let supaToken = supabaseAccessToken;
+      if (!supaToken) {
+        let supabase = getSupabaseClient();
+        if (!supabase) {
+          const providers = await apiRequest<OAuthProvidersResponse>('/auth/oauth/providers', {
+            workspaceId: null,
+          }).catch(() => null);
+          supabase = getSupabaseClient(providers?.supabase);
+        }
+        if (supabase) {
+          if (authCode) {
+            await supabase.auth.exchangeCodeForSession(authCode).catch(() => null);
+          }
+          const { data } = await supabase.auth.getSession();
+          supaToken = data.session?.access_token || null;
+        }
+      }
+
+      if (!supaToken) {
+        setError('Missing Google authentication token. Please sign in again.');
+        return;
+      }
+
+      const res = await apiRequest<{
+        user: UserProfile;
+        workspaces: WorkspaceSummary[];
+        accessToken: string;
+      }>('/auth/supabase', {
+        method: 'POST',
+        workspaceId: null,
+        body: JSON.stringify({ accessToken: supaToken, inviteToken }),
       });
-  }, [navigate, searchParams, toast]);
+
+      if (cancelled) return;
+      setSession(res.user, res.workspaces, res.accessToken);
+      window.history.replaceState(null, '', window.location.pathname);
+      toast('Signed in with Google', 'success');
+      navigate('/app', { replace: true });
+    }
+
+    void completeAuth().catch((err: unknown) => {
+      if (!cancelled) {
+        setError((err as { message?: string })?.message || 'Could not complete Google Sign-In.');
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate, searchParams, setSession, toast]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
@@ -234,7 +320,29 @@ export function LoginPage() {
       toast('Signed in to Olly', 'success');
       navigate('/app');
     } catch (err: unknown) {
-      const apiErr = err as { code?: string; message?: string };
+      const apiErr = err as { code?: string; status?: number; message?: string };
+      const supabase = getSupabaseClient();
+      if (supabase && apiErr.status === 401 && !needsMfa) {
+        const supaLogin = await supabase.auth.signInWithPassword({ email, password }).catch(() => null);
+        if (supaLogin?.data?.session?.access_token) {
+          const res = await apiRequest<{
+            user: UserProfile;
+            workspaces: WorkspaceSummary[];
+            accessToken: string;
+          }>('/auth/supabase', {
+            method: 'POST',
+            workspaceId: null,
+            body: JSON.stringify({
+              accessToken: supaLogin.data.session.access_token,
+              inviteToken,
+            }),
+          });
+          setSession(res.user, res.workspaces, res.accessToken);
+          toast('Signed in to Olly', 'success');
+          navigate('/app');
+          return;
+        }
+      }
       if (apiErr.code === 'MFA_REQUIRED') {
         setNeedsMfa(true);
         setError('Enter your MFA verification code to continue.');

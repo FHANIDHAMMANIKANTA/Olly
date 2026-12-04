@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@olly/shared": "*",
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.66.0",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",

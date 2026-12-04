@@ -61,6 +61,10 @@ export const env = {
   NOTION_CLIENT_SECRET: process.env.NOTION_CLIENT_SECRET || '',
   FIGMA_CLIENT_ID: process.env.FIGMA_CLIENT_ID || '',
   FIGMA_CLIENT_SECRET: process.env.FIGMA_CLIENT_SECRET || '',
+  SUPABASE_URL: process.env.SUPABASE_URL || '',
+  SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY || '',
+  SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || '',
+  SUPABASE_JWKS_URL: process.env.SUPABASE_JWKS_URL || '',
 };
 
 if (

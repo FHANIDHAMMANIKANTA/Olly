@@ -9,6 +9,13 @@ import {
 } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/audit.service.js';
 import { sendTransactionalEmail } from '../services/email.service.js';
+import {
+  listSupabaseDatastoreItems,
+  syncMemberToSupabaseDatastore,
+  syncSupabaseAuthUser,
+  syncUserToSupabaseDatastore,
+  upsertSupabaseDatastoreItem,
+} from '../services/supabase.service.js';
 import { createWorkspaceWithDefaults } from '../services/workspace.service.js';
 import { dispatchWorkflowEvent } from '../services/workflow.service.js';
 import { generateSecureToken, hashPassword } from '../utils/crypto.js';
@@ -499,6 +506,33 @@ workspacesRouter.post(
         payload: { userId: user.id, email: user.email },
       });
 
+      if (tempPassword) {
+        void syncSupabaseAuthUser({
+          email: user.email,
+          password: tempPassword,
+          fullName: user.fullName,
+          emailConfirm: true,
+        });
+      }
+      void syncUserToSupabaseDatastore({
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        displayName: user.displayName,
+        avatarUrl: user.avatarUrl,
+        emailVerified: true,
+      });
+      void syncMemberToSupabaseDatastore({
+        id: membership.id,
+        workspaceId: req.workspace!.id,
+        userId: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        roleName: membership.role.name,
+        department: membership.department,
+        isDeactivated: membership.isDeactivated,
+      });
+
       sendSuccess(
         res,
         {
@@ -673,6 +707,44 @@ workspacesRouter.delete(
         where: { groupId: p(req.params.groupId), userId: p(req.params.userId) },
       });
       sendSuccess(res, { removed: true });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+workspacesRouter.get(
+  '/:workspaceId/datastore',
+  requireWorkspace(PERMISSIONS.WORKSPACE_READ),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const result = await listSupabaseDatastoreItems(req.workspace!.id);
+      sendSuccess(res, result);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+workspacesRouter.post(
+  '/:workspaceId/datastore',
+  requireWorkspace(PERMISSIONS.WORKSPACE_READ),
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const schema = z.object({
+        key: z.string().trim().min(1).max(120),
+        category: z.string().trim().min(1).max(60).default('team'),
+        payload: z.record(z.unknown()),
+      });
+      const body = schema.parse(req.body);
+      const item = await upsertSupabaseDatastoreItem({
+        workspaceId: req.workspace!.id,
+        key: body.key,
+        category: body.category,
+        payload: body.payload,
+        updatedBy: req.user!.id,
+      });
+      sendSuccess(res, item, 201);
     } catch (err) {
       next(err);
     }

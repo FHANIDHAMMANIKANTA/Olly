@@ -32,6 +32,8 @@ jobs:
         env:
           VITE_BASE_PATH: /Olly/
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           npm run build --workspace=@olly/shared
           npm run build --workspace=@olly/web

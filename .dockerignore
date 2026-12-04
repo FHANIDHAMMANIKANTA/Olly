@@ -8,6 +8,7 @@ build
 .env
 .env.local
 apps/api/.env
+apps/web/.env
 apps/api/prisma/dev.db
 apps/api/prisma/dev.db-journal
 apps/api/prisma/test.db

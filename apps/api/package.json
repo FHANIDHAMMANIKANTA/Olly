@@ -19,6 +19,8 @@
     "@olly/shared": "*",
     "@prisma/client": "^6.5.0",
     "@socket.io/redis-adapter": "^8.3.0",
+    "@supabase/server": "^1.10.0",
+    "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
