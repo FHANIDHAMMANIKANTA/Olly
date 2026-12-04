@@ -1051,17 +1051,59 @@ authRouter.get('/oauth/google/callback', async (req, res) => {
 
     await acceptPendingInvitesForUser(user.id, email, parsedState.invite);
 
-    const membershipCount = await prisma.workspaceMember.count({
-      where: { userId: user.id, isDeactivated: false, workspace: { deletedAt: null } },
+    let memberships = await prisma.workspaceMember.findMany({
+      where: { userId: user.id, isDeactivated: false },
+      include: { workspace: true, role: true },
     });
 
-    if (membershipCount === 0) {
-      await createWorkspaceWithDefaults({
+    if (memberships.filter((m) => !m.workspace.deletedAt).length === 0) {
+      const created = await createWorkspaceWithDefaults({
         ownerId: user.id,
         name: `${firstName}'s Workspace`,
         description: `${fullName}'s team workspace`,
         country: 'Global',
       });
+      void syncWorkspaceToSupabaseDatastore({
+        id: created.workspace.id,
+        name: created.workspace.name,
+        slug: created.workspace.slug,
+        description: created.workspace.description,
+        country: created.workspace.country,
+        ownerId: user.id,
+      });
+      memberships = await prisma.workspaceMember.findMany({
+        where: { userId: user.id, isDeactivated: false },
+        include: { workspace: true, role: true },
+      });
+    }
+
+    void syncSupabaseAuthUser({
+      email: user.email,
+      fullName: user.fullName,
+      emailConfirm: true,
+    });
+    void syncUserToSupabaseDatastore({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      oauthProvider: user.oauthProvider,
+      emailVerified: user.emailVerified,
+    });
+    for (const m of memberships) {
+      if (!m.workspace.deletedAt) {
+        void syncMemberToSupabaseDatastore({
+          id: m.id,
+          workspaceId: m.workspaceId,
+          userId: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          roleName: m.role.name,
+          department: m.department,
+          isDeactivated: m.isDeactivated,
+        });
+      }
     }
 
     const sessionId = generateSecureToken(16);
