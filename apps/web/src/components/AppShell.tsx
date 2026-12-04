@@ -119,6 +119,7 @@ export function AppShell() {
     starterPassword?: string;
     inviteToken?: string;
     emailDelivered?: boolean;
+    emailError?: string;
   } | null>(null);
   const [dmSelectedUsers, setDmSelectedUsers] = useState<string[]>([]);
   const [dmGroupName, setDmGroupName] = useState('');
@@ -235,7 +236,7 @@ export function AppShell() {
           member: MemberSummary;
           isNewAccount: boolean;
           starterPassword?: string;
-          emailResult?: { delivered?: boolean };
+          emailResult?: { delivered?: boolean; error?: string };
         }>(`/workspaces/${activeWorkspaceId}/members/direct-add`, {
           method: 'POST',
           body: JSON.stringify({
@@ -248,6 +249,7 @@ export function AppShell() {
           email: res.member.user.email,
           starterPassword: res.starterPassword,
           emailDelivered: Boolean(res.emailResult?.delivered),
+          emailError: res.emailResult?.error,
         });
         setInviteEmail('');
         setInviteFullName('');
@@ -261,7 +263,7 @@ export function AppShell() {
       } else {
         const res = await apiRequest<{
           invitation: { token: string };
-          emailResult?: { delivered?: boolean };
+          emailResult?: { delivered?: boolean; error?: string };
         }>(`/workspaces/${activeWorkspaceId}/invitations`, {
           method: 'POST',
           body: JSON.stringify({ email: inviteEmail, roleName: inviteRole }),
@@ -270,6 +272,7 @@ export function AppShell() {
           email: inviteEmail,
           inviteToken: res.invitation.token,
           emailDelivered: Boolean(res.emailResult?.delivered),
+          emailError: res.emailResult?.error,
         });
         setInviteEmail('');
         setInviteFullName('');
@@ -925,7 +928,9 @@ export function AppShell() {
               <div className="text-[11px] text-slate-600 dark:text-slate-300">
                 {addedTeammateInfo.emailDelivered
                   ? 'Confirmation email sent to their inbox.'
-                  : 'SMTP email not configured on API yet — share these sign-in details with them (or have them click Continue with Google):'}
+                  : addedTeammateInfo.emailError
+                    ? `Email send error (${addedTeammateInfo.emailError}) — share these sign-in details:`
+                    : 'SMTP email not configured on Render API yet — add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM on Render, or share these sign-in details:'}
               </div>
               <div>
                 Sign-in link: <code>{appUrl('/login')}</code>

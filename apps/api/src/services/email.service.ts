@@ -1,10 +1,12 @@
 import nodemailer from 'nodemailer';
+import type SMTPTransport from 'nodemailer/lib/smtp-transport/index.js';
 import { env } from '../config/env.js';
 
 export interface EmailDispatchResult {
   delivered: boolean;
-  mode: 'smtp' | 'dev_log';
+  mode: 'smtp' | 'dev_log' | 'smtp_error';
   previewCode?: string;
+  error?: string;
 }
 
 const smtpPass =
@@ -17,18 +19,24 @@ const smtpFrom =
     ? `Olly <${env.SMTP_USER}>`
     : env.SMTP_FROM;
 
-const transporter =
+const transportOptions: SMTPTransport.Options | null =
   env.NODE_ENV !== 'test' && env.SMTP_HOST && env.SMTP_USER && smtpPass
-    ? nodemailer.createTransport({
+    ? ({
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
         secure: env.SMTP_PORT === 465,
+        family: 4,
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+        socketTimeout: 20000,
         auth: {
           user: env.SMTP_USER,
           pass: smtpPass,
         },
-      })
+      } as SMTPTransport.Options)
     : null;
+
+const transporter = transportOptions ? nodemailer.createTransport(transportOptions) : null;
 
 export function isEmailDeliveryConfigured(): boolean {
   return Boolean(transporter);
@@ -52,7 +60,14 @@ export async function sendTransactionalEmail(params: {
       });
       return { delivered: true, mode: 'smtp' };
     } catch (err) {
-      console.error('[Email:smtp_error]', err);
+      const errMsg = err instanceof Error ? err.message : 'SMTP delivery failed';
+      console.error('[Email:smtp_error]', errMsg);
+      return {
+        delivered: false,
+        mode: 'smtp_error',
+        error: errMsg,
+        ...(params.devCode ? { previewCode: params.devCode } : {}),
+      };
     }
   }
 

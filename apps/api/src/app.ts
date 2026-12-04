@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 import { env, getAllowedCorsOrigins } from './config/env.js';
 import { errorHandler } from './middleware/error.js';
+import { isEmailDeliveryConfigured } from './services/email.service.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { aiRouter } from './routes/ai.routes.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -74,6 +75,7 @@ export function createApp() {
       data: {
         status: 'ok',
         service: 'olly-api',
+        emailConfigured: isEmailDeliveryConfigured(),
         timestamp: new Date().toISOString(),
       },
     });
