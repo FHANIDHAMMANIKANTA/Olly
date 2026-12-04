@@ -7,18 +7,32 @@ export interface EmailDispatchResult {
   previewCode?: string;
 }
 
+const smtpPass =
+  env.SMTP_HOST === 'smtp.gmail.com'
+    ? env.SMTP_PASS.replace(/\s+/g, '')
+    : env.SMTP_PASS;
+
+const smtpFrom =
+  env.SMTP_FROM === 'noreply@olly.app' && env.SMTP_USER.includes('@')
+    ? `Olly <${env.SMTP_USER}>`
+    : env.SMTP_FROM;
+
 const transporter =
-  env.SMTP_HOST && env.SMTP_USER
+  env.NODE_ENV !== 'test' && env.SMTP_HOST && env.SMTP_USER && smtpPass
     ? nodemailer.createTransport({
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
         secure: env.SMTP_PORT === 465,
         auth: {
           user: env.SMTP_USER,
-          pass: env.SMTP_PASS,
+          pass: smtpPass,
         },
       })
     : null;
+
+export function isEmailDeliveryConfigured(): boolean {
+  return Boolean(transporter);
+}
 
 export async function sendTransactionalEmail(params: {
   to: string;
@@ -30,7 +44,7 @@ export async function sendTransactionalEmail(params: {
   if (transporter) {
     try {
       await transporter.sendMail({
-        from: env.SMTP_FROM,
+        from: smtpFrom,
         to: params.to,
         subject: params.subject,
         html: params.html,

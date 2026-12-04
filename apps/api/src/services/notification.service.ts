@@ -1,7 +1,8 @@
 import { SOCKET_EVENTS } from '@olly/shared';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { emitToUser } from './realtime.js';
-import { sendTransactionalEmail } from './email.service.js';
+import { isEmailDeliveryConfigured, sendTransactionalEmail } from './email.service.js';
 
 export async function createNotification(params: {
   workspaceId: string;
@@ -45,17 +46,26 @@ export async function createNotification(params: {
       emitToUser(params.userId, SOCKET_EVENTS.NOTIFICATION_NEW, notification);
     }
 
-    if (!isPaused && !isDnd && prefs?.emailEnabled) {
+    const shouldSendEmail =
+      isEmailDeliveryConfigured() &&
+      (prefs?.emailEnabled ?? ['mention', 'meeting_invite', 'dm'].includes(params.type));
+
+    if (!isPaused && !isDnd && shouldSendEmail) {
       const user = await prisma.user.findUnique({
         where: { id: params.userId },
         select: { email: true },
       });
       if (user?.email) {
+        const fullLink = params.linkUrl
+          ? params.linkUrl.startsWith('http')
+            ? params.linkUrl
+            : `${env.APP_URL.replace(/\/$/, '')}${params.linkUrl.startsWith('/') ? '' : '/'}${params.linkUrl}`
+          : '';
         await sendTransactionalEmail({
           to: user.email,
           subject: `[Olly] ${params.title}`,
-          text: `${params.body}${params.linkUrl ? `\nOpen: ${params.linkUrl}` : ''}`,
-          html: `<p><strong>${params.title}</strong></p><p>${params.body}</p>`,
+          text: `${params.body}${fullLink ? `\nOpen in Olly: ${fullLink}` : ''}`,
+          html: `<p><strong>${params.title}</strong></p><p>${params.body}</p>${fullLink ? `<p><a href="${fullLink}">Open in Olly</a></p>` : ''}`,
         });
       }
     }
