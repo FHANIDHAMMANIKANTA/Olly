@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
 import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
+import {
+  createGoogleNoncePair,
+  ENV_GOOGLE_CLIENT_ID,
+  loadGoogleGsi,
+} from '@/lib/googleGsi';
 import { checkSupabaseGoogleEnabled, getSupabaseClient } from '@/lib/supabase';
 import { useAuthStore, type UserProfile, type WorkspaceSummary } from '@/stores/authStore';
 
@@ -20,6 +25,7 @@ function getPasswordStrength(pw: string) {
 interface OAuthProvidersResponse {
   google?: {
     configured: boolean;
+    clientId?: string | null;
     callbackUrl?: string;
   };
   supabase?: {
@@ -39,8 +45,15 @@ function GoogleAuthSection({
   inviteToken: string | null;
   onError: (msg: string) => void;
 }) {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const setSession = useAuthStore((s) => s.setSession);
   const [providers, setProviders] = useState<OAuthProvidersResponse | null>(null);
   const [apiMissing, setApiMissing] = useState(false);
+  const [gsiReady, setGsiReady] = useState(false);
+  const gsiContainerRef = useRef<HTMLDivElement | null>(null);
+  const providersRef = useRef<OAuthProvidersResponse | null>(null);
+  providersRef.current = providers;
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +85,100 @@ function GoogleAuthSection({
       cancelled = true;
     };
   }, []);
+
+  const effectiveGoogleClientId =
+    ENV_GOOGLE_CLIENT_ID || providers?.google?.clientId || '';
+
+  useEffect(() => {
+    if (!effectiveGoogleClientId) return;
+    let cancelled = false;
+
+    async function initGsi() {
+      const [gsi, noncePair] = await Promise.all([
+        loadGoogleGsi(),
+        createGoogleNoncePair(),
+      ]);
+      if (cancelled || !gsi || !gsiContainerRef.current) return;
+
+      gsi.initialize({
+        client_id: effectiveGoogleClientId,
+        nonce: noncePair.hashedNonce,
+        ux_mode: 'popup',
+        callback: (response) => {
+          if (!response.credential) {
+            onError('Google Sign-In did not return a credential.');
+            return;
+          }
+          const credential = response.credential;
+          void (async () => {
+            try {
+              const supabase = getSupabaseClient(providersRef.current?.supabase);
+              let sessionRes: {
+                user: UserProfile;
+                workspaces: WorkspaceSummary[];
+                accessToken: string;
+              } | null = null;
+
+              if (supabase) {
+                const supaRes = await supabase.auth
+                  .signInWithIdToken({
+                    provider: 'google',
+                    token: credential,
+                    ...(noncePair.rawNonce ? { nonce: noncePair.rawNonce } : {}),
+                  })
+                  .catch(() => null);
+                const supaToken = supaRes?.data?.session?.access_token;
+                if (supaToken) {
+                  sessionRes = await apiRequest<{
+                    user: UserProfile;
+                    workspaces: WorkspaceSummary[];
+                    accessToken: string;
+                  }>('/auth/supabase', {
+                    method: 'POST',
+                    workspaceId: null,
+                    body: JSON.stringify({ accessToken: supaToken, inviteToken }),
+                  });
+                }
+              }
+
+              if (!sessionRes) {
+                sessionRes = await apiRequest<{
+                  user: UserProfile;
+                  workspaces: WorkspaceSummary[];
+                  accessToken: string;
+                }>('/auth/google/id-token', {
+                  method: 'POST',
+                  workspaceId: null,
+                  body: JSON.stringify({ idToken: credential, inviteToken }),
+                });
+              }
+
+              setSession(sessionRes.user, sessionRes.workspaces, sessionRes.accessToken);
+              toast('Signed in with Google', 'success');
+              navigate('/app');
+            } catch (err: unknown) {
+              onError((err as { message?: string })?.message || 'Google Sign-In failed');
+            }
+          })();
+        },
+      });
+
+      gsiContainerRef.current.innerHTML = '';
+      gsi.renderButton(gsiContainerRef.current, {
+        theme: 'outline',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'rectangular',
+        width: 360,
+      });
+      setGsiReady(true);
+    }
+
+    void initGsi();
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveGoogleClientId, inviteToken, navigate, onError, setSession, toast]);
 
   async function handleGoogleContinue() {
     if (providers?.google?.configured) {
@@ -124,32 +231,39 @@ function GoogleAuthSection({
 
   return (
     <div className="space-y-3 mb-4">
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full justify-center gap-2.5"
-        onClick={() => void handleGoogleContinue()}
-      >
-        <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            fill="#4285F4"
-            d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
-          />
-          <path
-            fill="#34A853"
-            d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
-          />
-          <path
-            fill="#FBBC05"
-            d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
-          />
-          <path
-            fill="#EA4335"
-            d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
-          />
-        </svg>
-        Continue with Google
-      </Button>
+      <div
+        ref={gsiContainerRef}
+        className={gsiReady ? 'w-full flex justify-center' : 'hidden'}
+      />
+
+      {!gsiReady && (
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full justify-center gap-2.5"
+          onClick={() => void handleGoogleContinue()}
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+            />
+          </svg>
+          Continue with Google
+        </Button>
+      )}
 
       <div className="relative flex items-center py-1">
         <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />

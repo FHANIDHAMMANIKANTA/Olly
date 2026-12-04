@@ -741,6 +741,7 @@ authRouter.get('/oauth/providers', async (_req, res) => {
   sendSuccess(res, {
     google: {
       configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+      clientId: env.GOOGLE_CLIENT_ID || null,
       callbackUrl: `${apiBase}/api/auth/oauth/google/callback`,
       requiredEnv: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
     },
@@ -758,6 +759,164 @@ authRouter.get('/oauth/providers', async (_req, res) => {
     },
   });
 });
+
+async function completeExternalOAuthLogin(
+  req: import('express').Request,
+  res: import('express').Response,
+  identity: {
+    externalId: string;
+    email: string;
+    emailVerified: boolean;
+    fullName: string;
+    avatarUrl: string | null;
+    provider: string;
+  },
+  options: {
+    inviteToken?: string | null;
+    workspaceName?: string;
+    companyName?: string;
+    country?: string;
+  } = {}
+) {
+  let user = await prisma.user.findUnique({ where: { email: identity.email } });
+  if (user?.deletedAt || user?.isDeactivated) {
+    throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated');
+  }
+
+  const firstName = identity.fullName.split(' ')[0] || 'My';
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        email: identity.email,
+        fullName: identity.fullName,
+        displayName: firstName,
+        avatarUrl: identity.avatarUrl,
+        emailVerified: identity.emailVerified,
+        oauthProvider: identity.provider,
+        oauthId: identity.externalId,
+      },
+    });
+  } else {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        emailVerified: user.emailVerified || identity.emailVerified,
+        oauthProvider: user.oauthProvider || identity.provider,
+        oauthId: user.oauthId || identity.externalId,
+        avatarUrl: user.avatarUrl || identity.avatarUrl,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      },
+    });
+  }
+
+  await acceptPendingInvitesForUser(user.id, identity.email, options.inviteToken || undefined);
+
+  let memberships = await prisma.workspaceMember.findMany({
+    where: { userId: user.id, isDeactivated: false },
+    include: {
+      workspace: true,
+      role: { include: { permissions: { include: { permission: true } } } },
+    },
+  });
+
+  if (memberships.filter((m) => !m.workspace.deletedAt).length === 0) {
+    const wsName = options.workspaceName || `${firstName}'s Workspace`;
+    const desc = options.companyName
+      ? `${options.companyName} workspace`
+      : `${identity.fullName}'s team workspace`;
+    const created = await createWorkspaceWithDefaults({
+      ownerId: user.id,
+      name: wsName,
+      description: desc,
+      country: options.country || 'Global',
+    });
+    void syncWorkspaceToSupabaseDatastore({
+      id: created.workspace.id,
+      name: created.workspace.name,
+      slug: created.workspace.slug,
+      description: created.workspace.description,
+      country: created.workspace.country,
+      ownerId: user.id,
+    });
+    memberships = await prisma.workspaceMember.findMany({
+      where: { userId: user.id, isDeactivated: false },
+      include: {
+        workspace: true,
+        role: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+  }
+
+  void syncSupabaseAuthUser({
+    email: user.email,
+    fullName: user.fullName,
+    emailConfirm: true,
+  });
+  void syncUserToSupabaseDatastore({
+    id: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+    oauthProvider: user.oauthProvider,
+    emailVerified: user.emailVerified,
+  });
+  for (const m of memberships) {
+    if (!m.workspace.deletedAt) {
+      void syncMemberToSupabaseDatastore({
+        id: m.id,
+        workspaceId: m.workspaceId,
+        userId: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        roleName: m.role.name,
+        department: m.department,
+        isDeactivated: m.isDeactivated,
+      });
+    }
+  }
+
+  const sessionId = generateSecureToken(16);
+  const refreshToken = signRefreshToken({ sub: user.id, sessionId });
+  const accessToken = signAccessToken({
+    sub: user.id,
+    email: user.email,
+    sessionId,
+    isSystemAdmin: user.isSystemAdmin,
+  });
+
+  await prisma.userSession.create({
+    data: {
+      id: sessionId,
+      userId: user.id,
+      refreshTokenHash: hashToken(refreshToken),
+      userAgent: req.headers['user-agent'] || null,
+      ipAddress: req.ip || null,
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  setAuthCookies(res, accessToken, refreshToken, true);
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      emailVerified: user.emailVerified,
+    },
+    workspaces: memberships
+      .filter((m) => !m.workspace.deletedAt)
+      .map((m) => ({
+        ...m.workspace,
+        role: m.role.name,
+        permissions: m.role.permissions.map((rp) => rp.permission.key),
+      })),
+    accessToken,
+  };
+}
 
 authRouter.post('/supabase', authLimiter, async (req, res, next) => {
   try {
@@ -777,138 +936,81 @@ authRouter.post('/supabase', authLimiter, async (req, res, next) => {
     }
 
     const identity = await verifySupabaseAccessToken(rawToken);
-
-    let user = await prisma.user.findUnique({ where: { email: identity.email } });
-    if (user?.deletedAt || user?.isDeactivated) {
-      throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated');
-    }
-
-    const firstName = identity.fullName.split(' ')[0] || 'My';
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          email: identity.email,
-          fullName: identity.fullName,
-          displayName: firstName,
-          avatarUrl: identity.avatarUrl,
-          emailVerified: identity.emailVerified,
-          oauthProvider: identity.provider,
-          oauthId: identity.supabaseUserId,
-        },
-      });
-    } else {
-      user = await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          emailVerified: user.emailVerified || identity.emailVerified,
-          oauthProvider: user.oauthProvider || identity.provider,
-          oauthId: user.oauthId || identity.supabaseUserId,
-          avatarUrl: user.avatarUrl || identity.avatarUrl,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-        },
-      });
-    }
-
-    await acceptPendingInvitesForUser(user.id, identity.email, body.inviteToken || undefined);
-
-    let memberships = await prisma.workspaceMember.findMany({
-      where: { userId: user.id, isDeactivated: false },
-      include: {
-        workspace: true,
-        role: { include: { permissions: { include: { permission: true } } } },
+    const session = await completeExternalOAuthLogin(
+      req,
+      res,
+      {
+        externalId: identity.supabaseUserId,
+        email: identity.email,
+        emailVerified: identity.emailVerified,
+        fullName: identity.fullName,
+        avatarUrl: identity.avatarUrl,
+        provider: identity.provider,
       },
-    });
+      body
+    );
+    sendSuccess(res, session);
+  } catch (err) {
+    next(err);
+  }
+});
 
-    if (memberships.filter((m) => !m.workspace.deletedAt).length === 0) {
-      const wsName = body.workspaceName || `${firstName}'s Workspace`;
-      const desc = body.companyName ? `${body.companyName} workspace` : `${identity.fullName}'s team workspace`;
-      const created = await createWorkspaceWithDefaults({
-        ownerId: user.id,
-        name: wsName,
-        description: desc,
-        country: body.country || 'Global',
-      });
-      void syncWorkspaceToSupabaseDatastore({
-        id: created.workspace.id,
-        name: created.workspace.name,
-        slug: created.workspace.slug,
-        description: created.workspace.description,
-        country: created.workspace.country,
-        ownerId: user.id,
-      });
-      memberships = await prisma.workspaceMember.findMany({
-        where: { userId: user.id, isDeactivated: false },
-        include: {
-          workspace: true,
-          role: { include: { permissions: { include: { permission: true } } } },
-        },
-      });
+authRouter.post('/google/id-token', authLimiter, async (req, res, next) => {
+  try {
+    const schema = z.object({
+      idToken: z.string().min(20),
+      inviteToken: z.string().optional().nullable(),
+      workspaceName: z.string().trim().min(2).max(100).optional(),
+      companyName: z.string().trim().min(2).max(100).optional(),
+      country: z.string().trim().min(2).max(80).optional(),
+    });
+    const body = schema.parse(req.body || {});
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(body.idToken)}`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    const info = (await verifyRes.json()) as {
+      sub?: string;
+      aud?: string;
+      iss?: string;
+      email?: string;
+      email_verified?: string | boolean;
+      name?: string;
+      picture?: string;
+      error_description?: string;
+    };
+
+    const validIssuer =
+      info.iss === 'https://accounts.google.com' || info.iss === 'accounts.google.com';
+    const emailVerified = info.email_verified === true || info.email_verified === 'true';
+
+    if (!verifyRes.ok || !info.sub || !info.email || !validIssuer || !emailVerified) {
+      throw new AppError(
+        401,
+        'INVALID_GOOGLE_TOKEN',
+        info.error_description || 'Invalid Google ID token'
+      );
     }
 
-    void syncUserToSupabaseDatastore({
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-      displayName: user.displayName,
-      avatarUrl: user.avatarUrl,
-      oauthProvider: user.oauthProvider,
-      emailVerified: user.emailVerified,
-    });
-    for (const m of memberships) {
-      if (!m.workspace.deletedAt) {
-        void syncMemberToSupabaseDatastore({
-          id: m.id,
-          workspaceId: m.workspaceId,
-          userId: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          roleName: m.role.name,
-          department: m.department,
-          isDeactivated: m.isDeactivated,
-        });
-      }
+    if (env.GOOGLE_CLIENT_ID && info.aud !== env.GOOGLE_CLIENT_ID) {
+      throw new AppError(401, 'INVALID_AUDIENCE', 'Google token audience mismatch');
     }
 
-    const sessionId = generateSecureToken(16);
-    const refreshToken = signRefreshToken({ sub: user.id, sessionId });
-    const accessToken = signAccessToken({
-      sub: user.id,
-      email: user.email,
-      sessionId,
-      isSystemAdmin: user.isSystemAdmin,
-    });
-
-    await prisma.userSession.create({
-      data: {
-        id: sessionId,
-        userId: user.id,
-        refreshTokenHash: hashToken(refreshToken),
-        userAgent: req.headers['user-agent'] || null,
-        ipAddress: req.ip || null,
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    const email = info.email.trim().toLowerCase();
+    const session = await completeExternalOAuthLogin(
+      req,
+      res,
+      {
+        externalId: info.sub,
+        email,
+        emailVerified: true,
+        fullName: info.name?.trim() || email.split('@')[0],
+        avatarUrl: info.picture || null,
+        provider: 'google',
       },
-    });
-
-    setAuthCookies(res, accessToken, refreshToken, true);
-    sendSuccess(res, {
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: user.fullName,
-        displayName: user.displayName,
-        avatarUrl: user.avatarUrl,
-        emailVerified: user.emailVerified,
-      },
-      workspaces: memberships
-        .filter((m) => !m.workspace.deletedAt)
-        .map((m) => ({
-          ...m.workspace,
-          role: m.role.name,
-          permissions: m.role.permissions.map((rp) => rp.permission.key),
-        })),
-      accessToken,
-    });
+      body
+    );
+    sendSuccess(res, session);
   } catch (err) {
     next(err);
   }
