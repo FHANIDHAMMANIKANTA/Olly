@@ -118,6 +118,7 @@ export function AppShell() {
     email: string;
     starterPassword?: string;
     inviteToken?: string;
+    emailDelivered?: boolean;
   } | null>(null);
   const [dmSelectedUsers, setDmSelectedUsers] = useState<string[]>([]);
   const [dmGroupName, setDmGroupName] = useState('');
@@ -234,6 +235,7 @@ export function AppShell() {
           member: MemberSummary;
           isNewAccount: boolean;
           starterPassword?: string;
+          emailResult?: { delivered?: boolean };
         }>(`/workspaces/${activeWorkspaceId}/members/direct-add`, {
           method: 'POST',
           body: JSON.stringify({
@@ -245,20 +247,38 @@ export function AppShell() {
         setAddedTeammateInfo({
           email: res.member.user.email,
           starterPassword: res.starterPassword,
+          emailDelivered: Boolean(res.emailResult?.delivered),
         });
         setInviteEmail('');
         setInviteFullName('');
         await loadSidebarData();
-        toast(`${res.member.user.fullName} added to workspace!`, 'success');
-      } else {
-        const res = await apiRequest<{ invitation: { token: string } }>(
-          `/workspaces/${activeWorkspaceId}/invitations`,
-          { method: 'POST', body: JSON.stringify({ email: inviteEmail, roleName: inviteRole }) }
+        toast(
+          res.emailResult?.delivered
+            ? `${res.member.user.fullName} added and confirmation email sent!`
+            : `${res.member.user.fullName} added! Share the login details shown below.`,
+          'success'
         );
-        setAddedTeammateInfo({ email: inviteEmail, inviteToken: res.invitation.token });
+      } else {
+        const res = await apiRequest<{
+          invitation: { token: string };
+          emailResult?: { delivered?: boolean };
+        }>(`/workspaces/${activeWorkspaceId}/invitations`, {
+          method: 'POST',
+          body: JSON.stringify({ email: inviteEmail, roleName: inviteRole }),
+        });
+        setAddedTeammateInfo({
+          email: inviteEmail,
+          inviteToken: res.invitation.token,
+          emailDelivered: Boolean(res.emailResult?.delivered),
+        });
         setInviteEmail('');
         setInviteFullName('');
-        toast('Invitation created!', 'success');
+        toast(
+          res.emailResult?.delivered
+            ? 'Invitation email sent!'
+            : 'Invitation link created! Share the link shown below.',
+          'success'
+        );
       }
     } catch (err: unknown) {
       toast((err as { message?: string }).message || 'Failed to add teammate', 'error');
@@ -898,13 +918,21 @@ export function AppShell() {
             </span>
           </label>
           {addedTeammateInfo && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-xs space-y-1 break-all">
+            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-xs space-y-1.5 break-all">
               <div className="font-semibold text-emerald-700 dark:text-emerald-300">
                 Teammate added: {addedTeammateInfo.email}
               </div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                {addedTeammateInfo.emailDelivered
+                  ? 'Confirmation email sent to their inbox.'
+                  : 'SMTP email not configured on API yet — share these sign-in details with them (or have them click Continue with Google):'}
+              </div>
+              <div>
+                Sign-in link: <code>{appUrl('/login')}</code>
+              </div>
               {addedTeammateInfo.starterPassword && (
                 <div>
-                  Starter password to share with them: <code>{addedTeammateInfo.starterPassword}</code>
+                  Starter password: <code>{addedTeammateInfo.starterPassword}</code>
                 </div>
               )}
               {addedTeammateInfo.inviteToken && (
@@ -913,6 +941,25 @@ export function AppShell() {
                   <code>{appUrl(`/register?invite=${addedTeammateInfo.inviteToken}`)}</code>
                 </div>
               )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-1"
+                onClick={() => {
+                  const text = addedTeammateInfo.inviteToken
+                    ? `Join our Olly workspace: ${appUrl(`/register?invite=${addedTeammateInfo.inviteToken}`)}`
+                    : `You were added to ${activeWorkspace?.name || 'Olly'}. Sign in at ${appUrl('/login')} with ${addedTeammateInfo.email}${
+                        addedTeammateInfo.starterPassword
+                          ? ` (password: ${addedTeammateInfo.starterPassword}) or Continue with Google.`
+                          : ' or Continue with Google.'
+                      }`;
+                  void navigator.clipboard?.writeText(text);
+                  toast('Login details copied to clipboard', 'success');
+                }}
+              >
+                Copy login details
+              </Button>
             </div>
           )}
           <Button type="submit" className="w-full">

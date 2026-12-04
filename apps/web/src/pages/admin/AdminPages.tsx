@@ -137,7 +137,11 @@ export function AdminMembersPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState<'member' | 'admin' | 'guest'>('member');
-  const [addedResult, setAddedResult] = useState<{ email: string; starterPassword?: string } | null>(null);
+  const [addedResult, setAddedResult] = useState<{
+    email: string;
+    starterPassword?: string;
+    emailDelivered?: boolean;
+  } | null>(null);
 
   async function load() {
     if (!wsId) return;
@@ -169,17 +173,30 @@ export function AdminMembersPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              const res = await apiRequest<{ member: { user: { email: string; fullName: string } }; starterPassword?: string }>(
+              const res = await apiRequest<{
+                member: { user: { email: string; fullName: string } };
+                starterPassword?: string;
+                emailResult?: { delivered?: boolean };
+              }>(
                 `/workspaces/${wsId}/members/direct-add`,
                 {
                   method: 'POST',
                   body: JSON.stringify({ email: newEmail, fullName: newName || undefined, roleName: newRole }),
                 }
               );
-              setAddedResult({ email: res.member.user.email, starterPassword: res.starterPassword });
+              setAddedResult({
+                email: res.member.user.email,
+                starterPassword: res.starterPassword,
+                emailDelivered: Boolean(res.emailResult?.delivered),
+              });
               setNewEmail('');
               setNewName('');
-              toast(`${res.member.user.fullName} added to workspace`, 'success');
+              toast(
+                res.emailResult?.delivered
+                  ? `${res.member.user.fullName} added and confirmation email sent`
+                  : `${res.member.user.fullName} added to workspace`,
+                'success'
+              );
               void load();
             } catch (err: unknown) {
               toast((err as { message?: string }).message || 'Failed to add member', 'error');
@@ -204,10 +221,17 @@ export function AdminMembersPage() {
           <Button type="submit" className="h-10">Add Member</Button>
         </form>
         {addedResult && (
-          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-xs">
-            Added <strong>{addedResult.email}</strong>.
+          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-xs space-y-1">
+            <div>
+              Added <strong>{addedResult.email}</strong>.{' '}
+              {addedResult.emailDelivered
+                ? 'Confirmation email sent.'
+                : 'SMTP not configured yet — share starter credentials or have them click Continue with Google:'}
+            </div>
             {addedResult.starterPassword && (
-              <span> Starter password: <code>{addedResult.starterPassword}</code></span>
+              <div>
+                Starter password: <code>{addedResult.starterPassword}</code>
+              </div>
             )}
           </div>
         )}

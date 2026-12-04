@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
@@ -754,11 +754,13 @@ export function RegisterPage() {
 
 export function VerifyEmailPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const user = useAuthStore((s) => s.user);
-  const [email, setEmail] = useState(user?.email || '');
-  const [code, setCode] = useState('');
-  const [devCode, setDevCode] = useState<string | undefined>(undefined);
+  const locState = (location.state as { email?: string; devOtp?: string } | null) || null;
+  const [email, setEmail] = useState(locState?.email || user?.email || '');
+  const [code, setCode] = useState(locState?.devOtp || '');
+  const [devCode, setDevCode] = useState<string | undefined>(locState?.devOtp);
   const [loading, setLoading] = useState(false);
 
   async function verify(e: React.FormEvent) {
@@ -770,6 +772,7 @@ export function VerifyEmailPage() {
         workspaceId: null,
         body: JSON.stringify({ email, code }),
       });
+      await useAuthStore.getState().loadMe().catch(() => {});
       toast('Email verified! Welcome to Olly.', 'success');
       navigate('/app');
     } catch (err: unknown) {
@@ -781,12 +784,17 @@ export function VerifyEmailPage() {
 
   async function resend() {
     try {
-      const res = await apiRequest<{ emailVerification?: { previewCode?: string } }>(
-        '/auth/resend-otp',
-        { method: 'POST', workspaceId: null, body: JSON.stringify({ email }) }
-      );
-      setDevCode(res.emailVerification?.previewCode);
-      toast('Verification OTP dispatched', 'success');
+      const res = await apiRequest<{
+        emailVerification?: { delivered?: boolean; previewCode?: string };
+      }>('/auth/resend-otp', { method: 'POST', workspaceId: null, body: JSON.stringify({ email }) });
+      const preview = res.emailVerification?.previewCode;
+      setDevCode(preview);
+      if (preview) {
+        setCode(preview);
+        toast(`Verification code generated: ${preview}`, 'success');
+      } else {
+        toast('Verification OTP sent to your email', 'success');
+      }
     } catch (err: unknown) {
       toast((err as { message?: string }).message || 'Could not resend code', 'error');
     }
@@ -801,8 +809,17 @@ export function VerifyEmailPage() {
           <p className="mt-1 text-xs text-slate-500">Enter the 6-digit OTP sent to your work email.</p>
         </div>
         {devCode && (
-          <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-950/40 text-xs text-brand-700 dark:text-brand-300">
-            Dev email preview OTP: <strong>{devCode}</strong>
+          <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-950/40 text-xs text-brand-700 dark:text-brand-300 flex items-center justify-between gap-2">
+            <span>
+              Verification code (SMTP not configured yet): <strong>{devCode}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setCode(devCode)}
+              className="font-semibold underline shrink-0"
+            >
+              Fill code
+            </button>
           </div>
         )}
         <form onSubmit={verify} className="space-y-4">

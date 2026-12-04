@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { createWorkspaceSchema, PERMISSIONS } from '@olly/shared';
+import { env } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import {
   requireAuth,
@@ -249,11 +250,18 @@ workspacesRouter.post(
         },
       });
 
+      const ws = await prisma.workspace.findUnique({
+        where: { id: req.workspace!.id },
+        select: { name: true },
+      });
+      const wsName = ws?.name || 'Olly';
+      const appBase = env.APP_URL.replace(/\/$/, '');
+      const inviteLink = `${appBase}/register?invite=${token}`;
       const emailResult = await sendTransactionalEmail({
         to: email,
-        subject: 'You have been invited to join an Olly workspace',
-        text: `Accept your workspace invite token: ${token}`,
-        html: `<p>You have been invited to join a workspace on <strong>Olly</strong>.</p><p>Invite token: <code>${token}</code></p>`,
+        subject: `You have been invited to join ${wsName} on Olly`,
+        text: `You have been invited to join ${wsName} on Olly. Accept here: ${inviteLink} (Invite token: ${token})`,
+        html: `<p>You have been invited to join <strong>${wsName}</strong> on <strong>Olly</strong>.</p><p><a href="${inviteLink}">Accept workspace invitation</a></p><p>Invite token: <code>${token}</code></p>`,
         devCode: token,
       });
 
@@ -533,12 +541,30 @@ workspacesRouter.post(
         isDeactivated: membership.isDeactivated,
       });
 
+      const ws = await prisma.workspace.findUnique({
+        where: { id: req.workspace!.id },
+        select: { name: true },
+      });
+      const wsName = ws?.name || 'Olly';
+      const loginUrl = `${env.APP_URL.replace(/\/$/, '')}/login`;
+      const emailResult = await sendTransactionalEmail({
+        to: user.email,
+        subject: `You were added to ${wsName} on Olly`,
+        text: tempPassword
+          ? `Hi ${user.fullName}, you were added to ${wsName} on Olly. Sign in at ${loginUrl} with ${user.email} and starter password ${tempPassword} (or Continue with Google).`
+          : `Hi ${user.fullName}, you were added to ${wsName} on Olly. Sign in at ${loginUrl} using your email or Continue with Google.`,
+        html: tempPassword
+          ? `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on Olly.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using:</p><ul><li>Email: <code>${user.email}</code></li><li>Starter password: <code>${tempPassword}</code></li></ul><p>Or click <strong>Continue with Google</strong> with this Gmail address.</p>`
+          : `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on Olly.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using your email or <strong>Continue with Google</strong>.</p>`,
+      });
+
       sendSuccess(
         res,
         {
           member: membership,
           isNewAccount: Boolean(tempPassword),
           ...(tempPassword ? { starterPassword: tempPassword } : {}),
+          emailResult,
         },
         201
       );

@@ -28,17 +28,21 @@ export async function sendTransactionalEmail(params: {
   devCode?: string;
 }): Promise<EmailDispatchResult> {
   if (transporter) {
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
-      to: params.to,
-      subject: params.subject,
-      html: params.html,
-      text: params.text,
-    });
-    return { delivered: true, mode: 'smtp' };
+    try {
+      await transporter.sendMail({
+        from: env.SMTP_FROM,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      });
+      return { delivered: true, mode: 'smtp' };
+    } catch (err) {
+      console.error('[Email:smtp_error]', err);
+    }
   }
 
-  // In development without SMTP credentials, log cleanly and never fabricate external delivery
+  // Without SMTP credentials configured, log cleanly and surface previewCode so verification remains usable
   if (env.NODE_ENV !== 'test') {
     console.info(
       `[Email:dev_log] To=${params.to} | Subject="${params.subject}" | ${params.text}`
@@ -47,6 +51,6 @@ export async function sendTransactionalEmail(params: {
   return {
     delivered: false,
     mode: 'dev_log',
-    ...(env.NODE_ENV !== 'production' && params.devCode ? { previewCode: params.devCode } : {}),
+    ...(params.devCode ? { previewCode: params.devCode } : {}),
   };
 }
