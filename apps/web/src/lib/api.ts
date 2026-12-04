@@ -1,6 +1,17 @@
 const metaEnv = (import.meta as unknown as { env?: Record<string, string> }).env;
 export const API_ORIGIN = metaEnv?.VITE_API_URL?.replace(/\/$/, '') || '';
+const rawBaseUrl = metaEnv?.BASE_URL || '/';
+export const APP_BASE_PATH = rawBaseUrl === '/' ? '' : rawBaseUrl.replace(/\/$/, '');
 const API_BASE = `${API_ORIGIN}/api`;
+
+export function appPath(path: string): string {
+  const clean = path.startsWith('/') ? path : `/${path}`;
+  return `${APP_BASE_PATH}${clean}`;
+}
+
+export function appUrl(path: string): string {
+  return `${window.location.origin}${appPath(path)}`;
+}
 
 export class ApiClientError extends Error {
   constructor(
@@ -98,8 +109,15 @@ export async function apiRequest<T>(
 
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    if (!res.ok) throw new ApiClientError(res.status, 'HTTP_ERROR', await res.text());
-    return (await res.text()) as unknown as T;
+    const rawText = await res.text();
+    if (!res.ok) {
+      const looksLikeHtml = /^\s*</.test(rawText);
+      const message = looksLikeHtml
+        ? `API server unavailable (${res.status}). Configure VITE_API_URL to point to your deployed Olly API server.`
+        : rawText;
+      throw new ApiClientError(res.status, 'HTTP_ERROR', message);
+    }
+    return rawText as unknown as T;
   }
 
   const json = (await res.json()) as {

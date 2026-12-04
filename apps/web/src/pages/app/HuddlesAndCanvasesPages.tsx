@@ -27,7 +27,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { SOCKET_EVENTS } from '@olly/shared';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, appUrl } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar, Badge, Button, Card, EmptyState, Input, Modal, useToast } from '@/components/ui/Primitives';
@@ -132,7 +132,7 @@ export function HuddlesPage() {
   }, [loadMeetings]);
 
   function copyJoinLink(meetingId: string) {
-    const url = `${window.location.origin}/app/huddles?join=${meetingId}`;
+    const url = appUrl(`/app/huddles?join=${meetingId}`);
     void navigator.clipboard?.writeText(url);
     toast('Meeting join link copied to clipboard', 'success');
   }
@@ -733,7 +733,7 @@ export function HuddlesPage() {
         {activeMeeting && (
           <div className="space-y-4">
             <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 text-xs flex items-center justify-between gap-2">
-              <span className="truncate">{`${window.location.origin}/app/huddles?join=${activeMeeting.id}`}</span>
+              <span className="truncate">{appUrl(`/app/huddles?join=${activeMeeting.id}`)}</span>
               <Button size="sm" variant="outline" onClick={() => copyJoinLink(activeMeeting.id)}>
                 <Copy className="h-3.5 w-3.5" /> Copy
               </Button>

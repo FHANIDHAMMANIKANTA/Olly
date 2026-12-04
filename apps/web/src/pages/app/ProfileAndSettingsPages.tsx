@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Shield, Smartphone, Bell, Palette, User, LogOut } from 'lucide-react';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, appPath } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar, Badge, Button, Card, Input, useToast } from '@/components/ui/Primitives';
 
@@ -211,7 +211,7 @@ export function SettingsPage() {
               variant="ghost"
               onClick={async () => {
                 await apiRequest('/auth/logout-all', { method: 'POST', workspaceId: null });
-                window.location.href = '/login';
+                window.location.href = appPath('/login');
               }}
             >
               <LogOut className="h-3.5 w-3.5" /> Logout all devices

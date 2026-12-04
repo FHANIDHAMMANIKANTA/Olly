@@ -34,7 +34,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { CHANNEL_TYPES, SOCKET_EVENTS } from '@olly/shared';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, appUrl } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -910,7 +910,7 @@ export function AppShell() {
               {addedTeammateInfo.inviteToken && (
                 <div>
                   Invite link:{' '}
-                  <code>{`${window.location.origin}/register?invite=${addedTeammateInfo.inviteToken}`}</code>
+                  <code>{appUrl(`/register?invite=${addedTeammateInfo.inviteToken}`)}</code>
                 </div>
               )}
             </div>
