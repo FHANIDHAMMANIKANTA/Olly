@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { loginSchema, passwordSchema, registerSchema } from '@olly/shared';
-import { env } from '../config/env.js';
+import { env, getAllowedCorsOrigins } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/audit.service.js';
@@ -233,8 +234,15 @@ authRouter.post('/login', authLimiter, async (req, res, next) => {
   try {
     const body = loginSchema.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: body.email } });
-    if (!user || !user.passwordHash || user.deletedAt) {
+    if (!user || user.deletedAt) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+    if (!user.passwordHash) {
+      throw new AppError(
+        401,
+        'OAUTH_ACCOUNT',
+        'This account uses Google Sign-In. Click "Continue with Google" or reset your password.'
+      );
     }
 
     if (user.isDeactivated) {
@@ -609,10 +617,99 @@ authRouter.post('/mfa/toggle', requireAuth, async (req: AuthenticatedRequest, re
   }
 });
 
+function resolveOAuthRedirect(rawRedirect?: string): string {
+  const fallback = `${env.APP_URL.replace(/\/$/, '')}/oauth/callback`;
+  if (!rawRedirect) return fallback;
+  try {
+    const parsed = new URL(rawRedirect);
+    const allowedOrigins = getAllowedCorsOrigins();
+    if (allowedOrigins.includes(parsed.origin)) {
+      return parsed.toString();
+    }
+  } catch {
+    // fallback below
+  }
+  return fallback;
+}
+
+function buildLoginErrorRedirect(callbackRedirectUrl: string, message: string): string {
+  try {
+    const u = new URL(callbackRedirectUrl);
+    u.pathname = u.pathname.replace(/\/oauth\/callback\/?$/, '/login');
+    if (!u.pathname.endsWith('/login')) {
+      u.pathname = '/login';
+    }
+    u.hash = '';
+    u.search = `oauth_error=${encodeURIComponent(message)}`;
+    return u.toString();
+  } catch {
+    return `${env.APP_URL.replace(/\/$/, '')}/login?oauth_error=${encodeURIComponent(message)}`;
+  }
+}
+
+async function acceptPendingInvitesForUser(
+  userId: string,
+  email: string,
+  explicitInviteToken?: string
+): Promise<number> {
+  const now = new Date();
+  const invites = await prisma.workspaceInvitation.findMany({
+    where: {
+      status: 'pending',
+      expiresAt: { gt: now },
+      OR: [
+        ...(explicitInviteToken ? [{ token: explicitInviteToken }] : []),
+        { email: email.toLowerCase() },
+      ],
+    },
+  });
+
+  let accepted = 0;
+  for (const invite of invites) {
+    const role =
+      (await prisma.role.findUnique({
+        where: { workspaceId_name: { workspaceId: invite.workspaceId, name: invite.roleName } },
+      })) ||
+      (await prisma.role.findFirst({ where: { workspaceId: invite.workspaceId, name: 'member' } }));
+    if (!role) continue;
+
+    await prisma.workspaceMember.upsert({
+      where: { workspaceId_userId: { workspaceId: invite.workspaceId, userId } },
+      update: { isDeactivated: false, roleId: role.id },
+      create: {
+        workspaceId: invite.workspaceId,
+        userId,
+        roleId: role.id,
+        isGuest: invite.roleName === 'guest',
+      },
+    });
+
+    const defaultChannels = await prisma.channel.findMany({
+      where: { workspaceId: invite.workspaceId, isDefault: true, isPrivate: false },
+    });
+    for (const ch of defaultChannels) {
+      await prisma.channelMember.upsert({
+        where: { channelId_userId: { channelId: ch.id, userId } },
+        update: {},
+        create: { channelId: ch.id, userId, role: 'member' },
+      });
+    }
+
+    await prisma.workspaceInvitation.update({
+      where: { id: invite.id },
+      data: { status: 'accepted', acceptedAt: now },
+    });
+    accepted++;
+  }
+  return accepted;
+}
+
 authRouter.get('/oauth/providers', (_req, res) => {
+  const apiBase = env.API_URL.replace(/\/$/, '');
   sendSuccess(res, {
     google: {
       configured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+      callbackUrl: `${apiBase}/api/auth/oauth/google/callback`,
       requiredEnv: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
     },
     microsoft: {
@@ -620,4 +717,184 @@ authRouter.get('/oauth/providers', (_req, res) => {
       requiredEnv: ['MICROSOFT_CLIENT_ID', 'MICROSOFT_CLIENT_SECRET'],
     },
   });
+});
+
+authRouter.get('/oauth/google', (req, res) => {
+  const rawRedirect = typeof req.query.redirect === 'string' ? req.query.redirect : undefined;
+  const inviteToken = typeof req.query.invite === 'string' ? req.query.invite : undefined;
+  const safeRedirect = resolveOAuthRedirect(rawRedirect);
+
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    res.redirect(
+      buildLoginErrorRedirect(
+        safeRedirect,
+        'Google Sign-In is not configured yet on the backend (set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).'
+      )
+    );
+    return;
+  }
+
+  const state = jwt.sign(
+    { purpose: 'google_oauth', redirect: safeRedirect, invite: inviteToken },
+    env.JWT_ACCESS_SECRET,
+    { expiresIn: '10m' }
+  );
+
+  const callbackUrl = `${env.API_URL.replace(/\/$/, '')}/api/auth/oauth/google/callback`;
+  const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  googleAuthUrl.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
+  googleAuthUrl.searchParams.set('redirect_uri', callbackUrl);
+  googleAuthUrl.searchParams.set('response_type', 'code');
+  googleAuthUrl.searchParams.set('scope', 'openid email profile');
+  googleAuthUrl.searchParams.set('prompt', 'select_account');
+  googleAuthUrl.searchParams.set('state', state);
+
+  res.redirect(googleAuthUrl.toString());
+});
+
+authRouter.get('/oauth/google/callback', async (req, res) => {
+  const defaultRedirect = resolveOAuthRedirect();
+  const rawState = typeof req.query.state === 'string' ? req.query.state : '';
+
+  let parsedState: { purpose?: string; redirect?: string; invite?: string } = {};
+  try {
+    parsedState = jwt.verify(rawState, env.JWT_ACCESS_SECRET) as {
+      purpose?: string;
+      redirect?: string;
+      invite?: string;
+    };
+  } catch {
+    res.redirect(buildLoginErrorRedirect(defaultRedirect, 'Google Sign-In session expired. Please try again.'));
+    return;
+  }
+
+  const safeRedirect = resolveOAuthRedirect(parsedState.redirect);
+  if (parsedState.purpose !== 'google_oauth') {
+    res.redirect(buildLoginErrorRedirect(safeRedirect, 'Invalid Google OAuth state.'));
+    return;
+  }
+
+  if (typeof req.query.error === 'string') {
+    res.redirect(buildLoginErrorRedirect(safeRedirect, `Google sign-in cancelled (${req.query.error}).`));
+    return;
+  }
+
+  const code = typeof req.query.code === 'string' ? req.query.code : '';
+  if (!code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    res.redirect(buildLoginErrorRedirect(safeRedirect, 'Missing Google authorization code or credentials.'));
+    return;
+  }
+
+  try {
+    const callbackUrl = `${env.API_URL.replace(/\/$/, '')}/api/auth/oauth/google/callback`;
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: env.GOOGLE_CLIENT_ID,
+        client_secret: env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: callbackUrl,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenJson = (await tokenRes.json()) as { access_token?: string; error?: string; error_description?: string };
+    if (!tokenRes.ok || !tokenJson.access_token) {
+      throw new Error(tokenJson.error_description || tokenJson.error || 'Failed to verify Google login');
+    }
+
+    const profileRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+    });
+    const profile = (await profileRes.json()) as {
+      sub?: string;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+      given_name?: string;
+      picture?: string;
+    };
+
+    const email = profile.email?.trim().toLowerCase();
+    if (!profileRes.ok || !email || !profile.sub || profile.email_verified === false) {
+      throw new Error('Google account email is missing or not verified.');
+    }
+
+    let user = await prisma.user.findUnique({ where: { email } });
+    if (user?.deletedAt || user?.isDeactivated) {
+      throw new Error('This Olly account has been deactivated.');
+    }
+
+    const fullName = profile.name?.trim() || email.split('@')[0];
+    const firstName = profile.given_name?.trim() || fullName.split(' ')[0] || 'My';
+
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email,
+          fullName,
+          displayName: firstName,
+          avatarUrl: profile.picture || null,
+          emailVerified: true,
+          oauthProvider: 'google',
+          oauthId: profile.sub,
+        },
+      });
+    } else {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          emailVerified: true,
+          oauthProvider: 'google',
+          oauthId: profile.sub,
+          avatarUrl: user.avatarUrl || profile.picture || null,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        },
+      });
+    }
+
+    await acceptPendingInvitesForUser(user.id, email, parsedState.invite);
+
+    const membershipCount = await prisma.workspaceMember.count({
+      where: { userId: user.id, isDeactivated: false, workspace: { deletedAt: null } },
+    });
+
+    if (membershipCount === 0) {
+      await createWorkspaceWithDefaults({
+        ownerId: user.id,
+        name: `${firstName}'s Workspace`,
+        description: `${fullName}'s team workspace`,
+        country: 'Global',
+      });
+    }
+
+    const sessionId = generateSecureToken(16);
+    const refreshToken = signRefreshToken({ sub: user.id, sessionId });
+    const accessToken = signAccessToken({
+      sub: user.id,
+      email: user.email,
+      sessionId,
+      isSystemAdmin: user.isSystemAdmin,
+    });
+
+    await prisma.userSession.create({
+      data: {
+        id: sessionId,
+        userId: user.id,
+        refreshTokenHash: hashToken(refreshToken),
+        userAgent: req.headers['user-agent'] || null,
+        ipAddress: req.ip || null,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    setAuthCookies(res, accessToken, refreshToken, true);
+    const targetUrl = new URL(safeRedirect);
+    targetUrl.hash = `token=${encodeURIComponent(accessToken)}`;
+    res.redirect(targetUrl.toString());
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Google Sign-In failed';
+    res.redirect(buildLoginErrorRedirect(safeRedirect, msg));
+  }
 });

@@ -3,7 +3,7 @@ import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
 import { SOCKET_EVENTS } from '@olly/shared';
-import { env } from '../config/env.js';
+import { env, getAllowedCorsOrigins } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { verifyAccessToken } from '../utils/crypto.js';
 
@@ -21,7 +21,7 @@ export function getOnlineUserIds(): string[] {
 export async function initRealtimeServer(httpServer: HttpServer): Promise<SocketIOServer> {
   const io = new SocketIOServer(httpServer, {
     cors: {
-      origin: env.CORS_ORIGIN.split(','),
+      origin: getAllowedCorsOrigins(),
       credentials: true,
     },
     pingTimeout: 20000,

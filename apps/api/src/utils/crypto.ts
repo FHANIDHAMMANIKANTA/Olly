@@ -53,8 +53,10 @@ export function verifyRefreshToken(token: string): { sub: string; sessionId: str
 }
 
 function getEncryptionKey(): Buffer {
-  const hex = env.ENCRYPTION_KEY.padEnd(64, '0').slice(0, 64);
-  return Buffer.from(hex, 'hex');
+  if (/^[0-9a-fA-F]{64}$/.test(env.ENCRYPTION_KEY)) {
+    return Buffer.from(env.ENCRYPTION_KEY, 'hex');
+  }
+  return crypto.createHash('sha256').update(env.ENCRYPTION_KEY).digest();
 }
 
 export function encryptSecret(plaintext: string): string {

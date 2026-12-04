@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
-import { apiRequest } from '@/lib/api';
+import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
 import { useAuthStore, type UserProfile, type WorkspaceSummary } from '@/stores/authStore';
 
 function getPasswordStrength(pw: string) {
@@ -16,10 +16,187 @@ function getPasswordStrength(pw: string) {
   return score;
 }
 
+interface OAuthProvidersResponse {
+  google?: {
+    configured: boolean;
+    callbackUrl?: string;
+  };
+}
+
+function GoogleAuthSection({
+  inviteToken,
+  onError,
+}: {
+  inviteToken: string | null;
+  onError: (msg: string) => void;
+}) {
+  const [googleConfigured, setGoogleConfigured] = useState<boolean | null>(null);
+  const [callbackUrl, setCallbackUrl] = useState<string>('');
+  const [apiMissing, setApiMissing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const isLocalHost =
+      typeof window !== 'undefined' &&
+      ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+    apiRequest<OAuthProvidersResponse>('/auth/oauth/providers', { workspaceId: null })
+      .then((res) => {
+        if (cancelled) return;
+        setGoogleConfigured(Boolean(res.google?.configured));
+        setCallbackUrl(res.google?.callbackUrl || '');
+        setApiMissing(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setGoogleConfigured(false);
+        if (!API_ORIGIN && !isLocalHost) {
+          setApiMissing(true);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function handleGoogleContinue() {
+    if (apiMissing) {
+      onError(
+        'Backend API is not connected to this static site yet. Deploy Olly API (e.g. via render.yaml), set VITE_API_URL in GitHub Actions Variables, and re-run Deploy Web to GitHub Pages.'
+      );
+      return;
+    }
+    if (googleConfigured === false) {
+      onError(
+        `Google Sign-In needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on your Olly API server${
+          callbackUrl ? ` (Authorized redirect URI: ${callbackUrl})` : ''
+        }.`
+      );
+      return;
+    }
+    const startUrl = new URL(`${API_ORIGIN}/api/auth/oauth/google`, window.location.origin);
+    startUrl.searchParams.set('redirect', appUrl('/oauth/callback'));
+    if (inviteToken) startUrl.searchParams.set('invite', inviteToken);
+    window.location.href = startUrl.toString();
+  }
+
+  return (
+    <div className="space-y-3 mb-4">
+      {apiMissing && (
+        <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 space-y-1">
+          <div className="font-semibold">Backend API URL not configured for GitHub Pages</div>
+          <p>
+            GitHub Pages hosts only the frontend UI. Deploy <code>apps/api</code> (e.g. Render using{' '}
+            <code>render.yaml</code>), add its URL as GitHub repository variable{' '}
+            <code>VITE_API_URL</code>, and re-run the Pages workflow — or sign up locally at{' '}
+            <code>http://localhost:5173/register</code>.
+          </p>
+        </div>
+      )}
+
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full justify-center gap-2.5"
+        onClick={handleGoogleContinue}
+      >
+        <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="#4285F4"
+            d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+          />
+          <path
+            fill="#34A853"
+            d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+          />
+          <path
+            fill="#FBBC05"
+            d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+          />
+          <path
+            fill="#EA4335"
+            d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+          />
+        </svg>
+        Continue with Google
+      </Button>
+
+      <div className="relative flex items-center py-1">
+        <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+        <span className="px-2.5 text-[11px] uppercase tracking-wider text-slate-400">
+          or use email
+        </span>
+        <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+      </div>
+    </div>
+  );
+}
+
+export function OAuthCallbackPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { toast } = useToast();
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('oauth_error');
+    if (oauthErr) {
+      setError(oauthErr);
+      return;
+    }
+
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const token = hashParams.get('token');
+    if (!token) {
+      setError('Missing Google authentication token. Please sign in again.');
+      return;
+    }
+
+    setAccessToken(token);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+    useAuthStore
+      .getState()
+      .loadMe()
+      .then(() => {
+        if (useAuthStore.getState().user) {
+          toast('Signed in with Google', 'success');
+          navigate('/app', { replace: true });
+        } else {
+          setError('Could not load your Olly workspace after Google Sign-In.');
+        }
+      })
+      .catch(() => {
+        setError('Could not complete Google Sign-In.');
+      });
+  }, [navigate, searchParams, toast]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
+      <Card className="w-full max-w-md p-7 text-center space-y-4">
+        <BrandLogo size="lg" />
+        {error ? (
+          <>
+            <h1 className="text-lg font-bold text-rose-600">Google Sign-In failed</h1>
+            <p className="text-xs text-slate-600 dark:text-slate-300">{error}</p>
+            <Link to="/login">
+              <Button className="w-full">Back to Sign in</Button>
+            </Link>
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">Completing Google Sign-In...</p>
+        )}
+      </Card>
+    </div>
+  );
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite');
+  const oauthError = searchParams.get('oauth_error');
   const { toast } = useToast();
   const setSession = useAuthStore((s) => s.setSession);
   const [email, setEmail] = useState('');
@@ -29,7 +206,7 @@ export function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(oauthError || '');
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -85,6 +262,8 @@ export function LoginPage() {
             {error}
           </div>
         )}
+
+        <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
@@ -231,6 +410,8 @@ export function RegisterPage() {
           </div>
         )}
 
+        <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <Input
@@ -241,12 +422,12 @@ export function RegisterPage() {
               placeholder="Jordan Taylor"
             />
             <Input
-              label="Work email"
+              label="Email address (Gmail or Work)"
               type="email"
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="jordan@company.com"
+              placeholder="you@gmail.com or name@company.com"
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-4">

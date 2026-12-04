@@ -70,3 +70,18 @@ if (
 ) {
   throw new Error('Production JWT secrets must be configured via environment variables.');
 }
+
+export function getAllowedCorsOrigins(): string[] {
+  const raw = [env.APP_URL, ...env.CORS_ORIGIN.split(',')];
+  const origins = new Set<string>();
+  for (const entry of raw) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      origins.add(new URL(trimmed).origin);
+    } catch {
+      origins.add(trimmed.replace(/\/$/, ''));
+    }
+  }
+  return Array.from(origins);
+}

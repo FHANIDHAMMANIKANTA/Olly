@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { env, getAllowedCorsOrigins } from './config/env.js';
 import { errorHandler } from './middleware/error.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { aiRouter } from './routes/ai.routes.js';
@@ -43,7 +43,7 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(','),
+      origin: getAllowedCorsOrigins(),
       credentials: true,
     })
   );
