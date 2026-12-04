@@ -124,18 +124,6 @@ function GoogleAuthSection({
 
   return (
     <div className="space-y-3 mb-4">
-      {apiMissing && (
-        <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 space-y-1">
-          <div className="font-semibold">Backend API URL not configured for GitHub Pages</div>
-          <p>
-            GitHub Pages hosts only the frontend UI. Deploy <code>apps/api</code> (e.g. Render using{' '}
-            <code>render.yaml</code>), add its URL as GitHub repository variable{' '}
-            <code>VITE_API_URL</code>, and re-run the Pages workflow — or sign up locally at{' '}
-            <code>http://localhost:5173/register</code>.
-          </p>
-        </div>
-      )}
-
       <Button
         type="button"
         variant="outline"
