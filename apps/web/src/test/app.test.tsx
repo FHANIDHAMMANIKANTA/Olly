@@ -67,11 +67,12 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.equal(emailInput.value, 'jordan@company.com');
   });
 
-  it('renders RegisterPage with Dream Bigger artwork, top logo, OTP verify, OAuth buttons, and password strength', () => {
+  it('renders RegisterPage with Plan Smart artwork, top logo, OTP verify, OAuth buttons, and password strength', () => {
     const { getByText, getByLabelText, getAllByAltText, getByRole } = render(
       wrap(React.createElement(RegisterPage, null))
     );
-    assert.ok(getAllByAltText('Dream Bigger. Build Together.').length >= 1);
+    assert.ok(getAllByAltText('Plan Smart. Collaborate Better. Grow Together.').length >= 1);
+    assert.ok(getByText('Create your workspace'));
     assert.ok(getByRole('button', { name: /Verify Email/i }));
     assert.ok(getByRole('button', { name: /Continue with Google/i }));
     assert.ok(getByRole('button', { name: /GitHub Sign Up/i }));

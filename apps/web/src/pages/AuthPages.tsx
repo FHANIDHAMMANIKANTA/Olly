@@ -996,7 +996,7 @@ export function RegisterPage() {
           {/* Exact uploaded Sign Up visual on desktop */}
           <img
             src={appPath('/ollyspace-signup-page.jpg')}
-            alt="Dream Bigger. Build Together."
+            alt="Plan Smart. Collaborate Better. Grow Together."
             draggable={false}
             className="hidden lg:block w-full h-full object-fill pointer-events-none select-none"
           />
@@ -1005,21 +1005,27 @@ export function RegisterPage() {
           <div className="lg:hidden mb-4 rounded-2xl overflow-hidden shadow-lg border border-white bg-white">
             <img
               src={appPath('/ollyspace-signup-hero.jpg')}
-              alt="Dream Bigger. Build Together."
+              alt="Plan Smart. Collaborate Better. Grow Together."
               className="w-full h-auto block object-contain"
             />
           </div>
 
-          <h1 className="sr-only">Dream Bigger. Build Together.</h1>
+          <h1 className="sr-only">Plan Smart. Collaborate Better. Grow Together.</h1>
 
-          {/* Right Side Sign Up Card (OllySpace Logo + Form + Google/GitHub/Microsoft) */}
-          <section className="lg:absolute lg:top-[2%] lg:bottom-[2%] lg:right-[1.1%] lg:w-[37.4%] w-full max-w-lg mx-auto flex items-center">
-            <div className="w-full max-h-full overflow-y-auto rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 shadow-2xl shadow-indigo-950/15 border border-white/90 dark:border-slate-800 px-4 py-3.5 sm:px-5 sm:py-4">
-              {/* Top Card Logo */}
-              <div className="flex items-center justify-center mb-2.5">
-                <Link to="/" className="inline-flex items-center">
+          {/* Right Side Sign Up Card (OllySpace Logo + Clean Form + Google/GitHub/Microsoft) */}
+          <section className="lg:absolute lg:top-[2.2%] lg:bottom-[2.2%] lg:left-[64.0%] lg:right-[1.1%] w-full max-w-lg mx-auto flex items-center">
+            <div className="w-full max-h-full overflow-y-auto rounded-[22px] bg-white dark:bg-slate-900 shadow-[0_20px_50px_rgba(30,41,59,0.14)] border border-slate-100 dark:border-slate-800 px-5 py-4">
+              {/* Top Card Logo & Clear Sign Up Header */}
+              <div className="text-center mb-3">
+                <Link to="/" className="inline-flex items-center justify-center">
                   <BrandLogo size="md" />
                 </Link>
+                <h2 className="mt-1.5 text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                  Create your workspace
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Verify your email with an 8-character OTP to get started
+                </p>
               </div>
 
               {error && (
@@ -1305,9 +1311,8 @@ export function RegisterPage() {
               </p>
 
               {/* Bottom OAuth Section: Google, GitHub, Microsoft */}
-              <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-center text-[11px] text-slate-400 mb-2">or continue with</p>
-                <div className="grid grid-cols-3 gap-2.5">
+              <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-3 gap-2">
                   <GoogleAuthSection
                     inviteToken={inviteToken}
                     onError={setError}
@@ -1317,9 +1322,9 @@ export function RegisterPage() {
                           type="button"
                           aria-label="Continue with Google"
                           onClick={onClick}
-                          className="w-full h-full flex items-center justify-center cursor-pointer"
+                          className="w-full h-full flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                         >
-                          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path
                               fill="#4285F4"
                               d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
@@ -1337,6 +1342,7 @@ export function RegisterPage() {
                               d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
                             />
                           </svg>
+                          <span>Google</span>
                         </button>
                         <div
                           ref={gsiContainerRef}
@@ -1356,15 +1362,16 @@ export function RegisterPage() {
                     onClick={() =>
                       toast('Please sign up with Google or verify your email with an 8-character OTP.', 'info')
                     }
-                    className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 shadow-sm flex items-center justify-center cursor-pointer"
+                    className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 shadow-sm flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
-                    <svg className="h-4 w-4 text-slate-900 dark:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <svg className="h-4 w-4 shrink-0 text-slate-900 dark:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path
                         fillRule="evenodd"
                         clipRule="evenodd"
                         d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
                       />
                     </svg>
+                    <span>GitHub</span>
                   </button>
 
                   <button
@@ -1373,14 +1380,15 @@ export function RegisterPage() {
                     onClick={() =>
                       toast('Please sign up with Google or verify your email with an 8-character OTP.', 'info')
                     }
-                    className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 shadow-sm flex items-center justify-center cursor-pointer"
+                    className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 shadow-sm flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                   >
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="#f25022" d="M2 2h9.5v9.5H2z" />
                       <path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z" />
                       <path fill="#00a4ef" d="M2 12.5h9.5V22H2z" />
                       <path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z" />
                     </svg>
+                    <span>Microsoft</span>
                   </button>
                 </div>
               </div>
