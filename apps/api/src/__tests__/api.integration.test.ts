@@ -63,13 +63,30 @@ describe('Olly Platform Multi-User Integration & Realtime Tests', () => {
     generalChannelAId = resA.body.data.defaultChannels[0].id;
 
     const otpCode = resA.body.data.emailVerification.previewCode;
-    assert.equal(otpCode.length, 6);
+    assert.equal(otpCode.length, 8);
 
     const verifyRes = await request(app)
       .post('/api/auth/verify-email')
       .send({ email: emailA, code: otpCode });
     assert.equal(verifyRes.status, 200);
     assert.equal(verifyRes.body.data.verified, true);
+
+    const preSend = await request(app)
+      .post('/api/auth/signup-otp/send')
+      .send({ email: emailB });
+    assert.equal(preSend.status, 200);
+    assert.equal(preSend.body.data.emailVerification.previewCode.length, 8);
+
+    const preVerify = await request(app)
+      .post('/api/auth/signup-otp/verify')
+      .send({
+        email: emailB,
+        code: preSend.body.data.emailVerification.previewCode,
+        challengeToken: preSend.body.data.challengeToken,
+      });
+    assert.equal(preVerify.status, 200);
+    assert.equal(preVerify.body.data.verified, true);
+    const verifiedEmailToken = preVerify.body.data.verifiedEmailToken;
 
     const resB = await request(app).post('/api/auth/register').send({
       fullName: 'Bob Collaborator',
@@ -79,9 +96,11 @@ describe('Olly Platform Multi-User Integration & Realtime Tests', () => {
       companyName: 'Beta LLC',
       workspaceName: 'Beta Lab',
       country: 'UK',
+      verifiedEmailToken,
       acceptTerms: true,
     });
     assert.equal(resB.status, 201);
+    assert.equal(resB.body.data.user.emailVerified, true);
     userBToken = resB.body.data.accessToken;
     userBId = resB.body.data.user.id;
     workspaceBId = resB.body.data.workspace.id;

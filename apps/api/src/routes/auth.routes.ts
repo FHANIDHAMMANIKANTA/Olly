@@ -66,6 +66,118 @@ function setAuthCookies(
   });
 }
 
+function buildOtpEmailHtml(title: string, intro: string, otp: string): string {
+  return `
+    <div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;">
+      <div style="font-size:20px;font-weight:800;color:#4f46e5;margin-bottom:8px;">OllySpace</div>
+      <h2 style="margin:0 0 10px;font-size:20px;color:#0f172a;">${title}</h2>
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">${intro}</p>
+      <div style="padding:16px 20px;border-radius:12px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:1px solid #c7d2fe;text-align:center;margin-bottom:18px;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#6366f1;font-weight:700;margin-bottom:6px;">8-Character Verification OTP</div>
+        <div style="font-family:'Courier New',monospace;font-size:28px;font-weight:800;letter-spacing:6px;color:#312e81;">${otp}</div>
+      </div>
+      <p style="margin:0;font-size:12px;color:#64748b;">This code expires in 15 minutes. If you did not request this, you can safely ignore this email.</p>
+    </div>
+  `;
+}
+
+function verifyPreVerifiedEmailToken(token: string | undefined, expectedEmail: string): boolean {
+  if (!token) return false;
+  try {
+    const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as {
+      purpose?: string;
+      email?: string;
+    };
+    return (
+      decoded.purpose === 'signup_email_verified' &&
+      decoded.email?.toLowerCase() === expectedEmail.toLowerCase()
+    );
+  } catch {
+    return false;
+  }
+}
+
+authRouter.post('/signup-otp/send', authLimiter, async (req, res, next) => {
+  try {
+    const { email } = z.object({ email: z.string().trim().email().toLowerCase() }).parse(req.body);
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      throw new AppError(
+        409,
+        'EMAIL_EXISTS',
+        'An account with this email already exists. Try signing in.'
+      );
+    }
+
+    const otp = generateOtpCode(8);
+    const challengeToken = jwt.sign(
+      { purpose: 'signup_otp', email, codeHash: hashToken(otp) },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '15m' }
+    );
+
+    const emailResult = await sendTransactionalEmail({
+      to: email,
+      subject: `Verify your email for OllySpace (${otp})`,
+      text: `Welcome to OllySpace! Your 8-character email verification OTP is: ${otp}. It expires in 15 minutes.`,
+      html: buildOtpEmailHtml(
+        'Verify your email address',
+        'Enter this 8-character OTP code on the OllySpace Sign Up page to verify your email.',
+        otp
+      ),
+      devCode: otp,
+    });
+
+    sendSuccess(res, {
+      sent: true,
+      challengeToken,
+      emailVerification: emailResult,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/signup-otp/verify', authLimiter, async (req, res, next) => {
+  try {
+    const schema = z.object({
+      email: z.string().trim().email().toLowerCase(),
+      code: z.string().trim().min(8, 'Enter all 8 characters of your OTP').max(8),
+      challengeToken: z.string().min(10),
+    });
+    const body = schema.parse(req.body);
+
+    let decoded: { purpose?: string; email?: string; codeHash?: string };
+    try {
+      decoded = jwt.verify(body.challengeToken, env.JWT_ACCESS_SECRET) as {
+        purpose?: string;
+        email?: string;
+        codeHash?: string;
+      };
+    } catch {
+      throw new AppError(400, 'OTP_EXPIRED', 'Verification session expired. Request a new 8-character OTP.');
+    }
+
+    if (
+      decoded.purpose !== 'signup_otp' ||
+      decoded.email?.toLowerCase() !== body.email ||
+      decoded.codeHash !== hashToken(body.code.toUpperCase())
+    ) {
+      throw new AppError(400, 'INVALID_OTP', 'Invalid 8-character OTP code. Please check and try again.');
+    }
+
+    const verifiedEmailToken = jwt.sign(
+      { purpose: 'signup_email_verified', email: body.email },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '30m' }
+    );
+
+    sendSuccess(res, { verified: true, verifiedEmailToken });
+  } catch (err) {
+    next(err);
+  }
+});
+
 authRouter.post('/register', authLimiter, async (req, res, next) => {
   try {
     const body = registerSchema.parse(req.body);
@@ -74,6 +186,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
       throw new AppError(409, 'EMAIL_EXISTS', 'An account with this work email already exists');
     }
 
+    const preVerified = verifyPreVerifiedEmailToken(body.verifiedEmailToken, body.email);
     const passwordHash = await hashPassword(body.password);
     const user = await prisma.user.create({
       data: {
@@ -81,7 +194,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
         passwordHash,
         fullName: body.fullName,
         displayName: body.fullName.split(' ')[0],
-        emailVerified: false,
+        emailVerified: preVerified,
       },
     });
 
@@ -92,23 +205,35 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
       country: body.country,
     });
 
-    const otp = generateOtpCode();
-    await prisma.verificationToken.create({
-      data: {
-        userId: user.id,
-        type: 'email_otp',
-        codeHash: hashToken(otp),
-        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-      },
-    });
+    let emailResult: { delivered: boolean; mode: string; previewCode?: string; error?: string; alreadyVerified?: boolean } = {
+      delivered: true,
+      mode: 'pre_verified',
+      alreadyVerified: true,
+    };
 
-    const emailResult = await sendTransactionalEmail({
-      to: user.email,
-      subject: 'Verify your OllySpace account',
-      text: `Your OllySpace verification code is: ${otp}. It expires in 15 minutes.`,
-      html: `<p>Welcome to <strong>OllySpace</strong>!</p><p>Your verification code is: <strong>${otp}</strong></p>`,
-      devCode: otp,
-    });
+    if (!preVerified) {
+      const otp = generateOtpCode(8);
+      await prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          type: 'email_otp',
+          codeHash: hashToken(otp),
+          expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
+      });
+
+      emailResult = await sendTransactionalEmail({
+        to: user.email,
+        subject: `Verify your OllySpace account (${otp})`,
+        text: `Your OllySpace 8-character verification code is: ${otp}. It expires in 15 minutes.`,
+        html: buildOtpEmailHtml(
+          'Welcome to OllySpace!',
+          'Use the 8-character OTP code below to verify your email address.',
+          otp
+        ),
+        devCode: otp,
+      });
+    }
 
     const sessionId = generateSecureToken(16);
     const refreshToken = signRefreshToken({ sub: user.id, sessionId });
@@ -200,7 +325,7 @@ authRouter.post('/verify-email', authLimiter, async (req, res, next) => {
       where: {
         userId: user.id,
         type: 'email_otp',
-        codeHash: hashToken(code),
+        codeHash: hashToken(code.toUpperCase()),
         usedAt: null,
         expiresAt: { gt: new Date() },
       },
@@ -237,7 +362,7 @@ authRouter.post('/resend-otp', authLimiter, async (req, res, next) => {
       return;
     }
 
-    const otp = generateOtpCode();
+    const otp = generateOtpCode(8);
     await prisma.verificationToken.create({
       data: {
         userId: user.id,
@@ -249,9 +374,13 @@ authRouter.post('/resend-otp', authLimiter, async (req, res, next) => {
 
     const emailResult = await sendTransactionalEmail({
       to: user.email,
-      subject: 'Your new OllySpace verification code',
-      text: `Your verification code is: ${otp}`,
-      html: `<p>Your verification code is: <strong>${otp}</strong></p>`,
+      subject: `Your new OllySpace verification code (${otp})`,
+      text: `Your 8-character verification code is: ${otp}`,
+      html: buildOtpEmailHtml(
+        'Your new verification code',
+        'Use this 8-character OTP code to verify your OllySpace account.',
+        otp
+      ),
       devCode: otp,
     });
 
@@ -516,7 +645,7 @@ authRouter.post('/reset-password', authLimiter, async (req, res, next) => {
       where: {
         userId: user.id,
         type: 'password_reset',
-        codeHash: hashToken(body.code),
+        codeHash: hashToken(body.code.toUpperCase()),
         usedAt: null,
         expiresAt: { gt: new Date() },
       },

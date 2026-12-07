@@ -6,7 +6,10 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  MailCheck,
+  Quote,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
@@ -841,7 +844,105 @@ export function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Inline 8-character email OTP verification state
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpChallengeToken, setOtpChallengeToken] = useState('');
+  const [otpSentToEmail, setOtpSentToEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpDevPreview, setOtpDevPreview] = useState<string | undefined>();
+  const [verifiedEmailToken, setVerifiedEmailToken] = useState('');
+  const [verifiedEmailAddress, setVerifiedEmailAddress] = useState('');
+
+  const normalizedEmail = form.email.trim().toLowerCase();
+  const isEmailVerified =
+    Boolean(verifiedEmailToken) && verifiedEmailAddress === normalizedEmail;
+  const isOtpOpen =
+    !isEmailVerified &&
+    Boolean(otpChallengeToken) &&
+    otpSentToEmail === normalizedEmail;
+
   const strength = getPasswordStrength(form.password);
+
+  function handleEmailChange(nextEmail: string) {
+    setForm({ ...form, email: nextEmail });
+    if (nextEmail.trim().toLowerCase() !== verifiedEmailAddress) {
+      setVerifiedEmailToken('');
+      setVerifiedEmailAddress('');
+    }
+    if (nextEmail.trim().toLowerCase() !== otpSentToEmail) {
+      setOtpChallengeToken('');
+      setOtpCode('');
+      setOtpDevPreview(undefined);
+    }
+  }
+
+  async function handleSendSignupOtp() {
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter a valid email address first to receive your 8-character OTP.');
+      return;
+    }
+    setError('');
+    setOtpSending(true);
+    try {
+      const res = await apiRequest<{
+        sent: boolean;
+        challengeToken: string;
+        emailVerification?: { delivered?: boolean; previewCode?: string };
+      }>('/auth/signup-otp/send', {
+        method: 'POST',
+        workspaceId: null,
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      setOtpChallengeToken(res.challengeToken);
+      setOtpSentToEmail(normalizedEmail);
+      setOtpCode('');
+      const preview = res.emailVerification?.previewCode;
+      setOtpDevPreview(preview);
+      if (preview) {
+        toast(`8-character OTP generated: ${preview}`, 'success');
+      } else {
+        toast(`8-character verification OTP sent to ${normalizedEmail}`, 'success');
+      }
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Could not send 8-character OTP email.');
+    } finally {
+      setOtpSending(false);
+    }
+  }
+
+  async function handleConfirmSignupOtp() {
+    const cleanCode = otpCode.trim().toUpperCase();
+    if (cleanCode.length !== 8) {
+      setError('Please enter the complete 8-character OTP code from your email.');
+      return;
+    }
+    setError('');
+    setOtpVerifying(true);
+    try {
+      const res = await apiRequest<{ verified: boolean; verifiedEmailToken: string }>(
+        '/auth/signup-otp/verify',
+        {
+          method: 'POST',
+          workspaceId: null,
+          body: JSON.stringify({
+            email: normalizedEmail,
+            code: cleanCode,
+            challengeToken: otpChallengeToken,
+          }),
+        }
+      );
+      setVerifiedEmailToken(res.verifiedEmailToken);
+      setVerifiedEmailAddress(normalizedEmail);
+      setOtpChallengeToken('');
+      setOtpDevPreview(undefined);
+      toast('Email verified with 8-character OTP!', 'success');
+    } catch (err: unknown) {
+      setError((err as { message?: string }).message || 'Invalid 8-character OTP code.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -852,11 +953,14 @@ export function RegisterPage() {
         user: UserProfile;
         workspace: WorkspaceSummary;
         accessToken: string;
-        emailVerification?: { previewCode?: string };
+        emailVerification?: { previewCode?: string; alreadyVerified?: boolean };
       }>('/auth/register', {
         method: 'POST',
         workspaceId: null,
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          ...(isEmailVerified ? { verifiedEmailToken } : {}),
+        }),
       });
       setSession(res.user, [{ ...res.workspace, role: 'owner' }], res.accessToken);
       if (inviteToken) {
@@ -867,10 +971,15 @@ export function RegisterPage() {
         }).catch(() => {});
         await useAuthStore.getState().loadMe();
       }
-      toast('Workspace created! Please verify your email.', 'success');
-      navigate('/verify-email', {
-        state: { email: form.email, devOtp: res.emailVerification?.previewCode },
-      });
+      if (res.user.emailVerified || res.emailVerification?.alreadyVerified) {
+        toast('Email verified & workspace created! Welcome to OllySpace.', 'success');
+        navigate('/app');
+      } else {
+        toast('Workspace created! Enter the 8-character OTP sent to your email.', 'success');
+        navigate('/verify-email', {
+          state: { email: form.email, devOtp: res.emailVerification?.previewCode },
+        });
+      }
     } catch (err: unknown) {
       setError((err as { message?: string }).message || 'Registration failed');
     } finally {
@@ -879,152 +988,324 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
+    <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-[#eff4ff] via-[#fdf2f8]/60 to-[#ecfdf5]/80 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
+      <div className="pointer-events-none -top-24 -left-24 h-80 w-80 rounded-full bg-blue-400/15 blur-3xl absolute" />
+      <div className="pointer-events-none bottom-0 right-0 h-96 w-96 rounded-full bg-emerald-400/15 blur-3xl absolute" />
+
       <AuthTopNav mode="register" />
-      <div className="flex-1 flex items-center justify-center p-4 py-10">
-        <Card className="w-full max-w-lg rounded-3xl p-7 shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800">
-        <div className="text-center mb-6">
-          <Link to="/" className="inline-block">
-            <BrandLogo size="lg" />
-          </Link>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-            Create your OllySpace workspace
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">Free for teams up to 15 members</p>
-        </div>
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
-            {error}
+      <main className="relative z-10 flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 grid lg:grid-cols-12 gap-7 items-center">
+        {/* Left Side: Exact Uploaded Artwork + Team Quotation */}
+        <section className="lg:col-span-6 flex flex-col gap-5">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 dark:bg-slate-900 border border-indigo-200/80 text-indigo-700 dark:text-indigo-300 shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-pink-500" />
+              Plan · Collaborate · Grow
+            </span>
+            <h1 className="text-3xl xl:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+              One Space to{' '}
+              <span className="bg-gradient-to-r from-blue-600 via-pink-500 to-emerald-500 bg-clip-text text-transparent">
+                Build Together
+              </span>
+            </h1>
           </div>
-        )}
 
-        <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Full name"
-              required
-              value={form.fullName}
-              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-              placeholder="Jordan Taylor"
-            />
-            <Input
-              label="Email address (Gmail or Work)"
-              type="email"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="you@gmail.com or name@company.com"
-            />
-          </div>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <Input
-              label="Company name"
-              required
-              value={form.companyName}
-              onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-              placeholder="Acme Corp"
-            />
-            <Input
-              label="Workspace name"
-              required
-              value={form.workspaceName}
-              onChange={(e) => setForm({ ...form, workspaceName: e.target.value })}
-              placeholder="Acme HQ"
-            />
-          </div>
-          <Input
-            label="Country"
-            required
-            value={form.country}
-            onChange={(e) => setForm({ ...form, country: e.target.value })}
-          />
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="relative">
-              <Input
-                label="Password"
-                type={showPw ? 'text' : 'password'}
-                required
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="Min 8 chars, upper, lower, number"
-              />
-              <button
-                type="button"
-                aria-label="Toggle password visibility"
-                onClick={() => setShowPw(!showPw)}
-                className="absolute right-3 top-8 text-slate-400"
-              >
-                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
-            <Input
-              label="Confirm password"
-              type={showPw ? 'text' : 'password'}
-              required
-              value={form.confirmPassword}
-              onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-              placeholder="Repeat password"
+          <div className="rounded-3xl overflow-hidden bg-white shadow-2xl shadow-indigo-950/10 border border-white/90 dark:border-slate-800">
+            <img
+              src={appPath('/ollyspace-signup-hero.jpg')}
+              alt="Plan, Collaborate, and Grow together in OllySpace"
+              className="w-full h-auto block object-contain"
             />
           </div>
 
-          {form.password && (
-            <div className="space-y-1">
-              <div className="flex gap-1 h-1.5">
-                {[1, 2, 3, 4, 5].map((lvl) => (
-                  <div
-                    key={lvl}
-                    className={`flex-1 rounded-full ${
-                      strength >= lvl
-                        ? strength >= 4
-                          ? 'bg-emerald-500'
-                          : 'bg-amber-500'
-                        : 'bg-slate-200 dark:bg-slate-800'
-                    }`}
-                  />
-                ))}
+          {/* Inspiring Quotation Card */}
+          <blockquote className="relative rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-indigo-100 dark:border-slate-800 p-5 shadow-lg shadow-indigo-950/5 overflow-hidden">
+            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-blue-500 via-pink-500 to-emerald-500" />
+            <div className="flex items-start gap-3.5 pl-2">
+              <span className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Quote className="h-4 w-4" />
+              </span>
+              <div className="space-y-2">
+                <p className="text-sm sm:text-[15px] font-medium text-slate-800 dark:text-slate-100 leading-relaxed italic">
+                  &ldquo;Great teams don&apos;t just share tasks — they turn bold ideas into clear
+                  plans, collaborate in one living space, and achieve more together every single
+                  day.&rdquo;
+                </p>
+                <footer className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <span className="font-bold text-slate-900 dark:text-white">
+                    OllySpace <span className="font-normal text-slate-500">— Built for connected teams</span>
+                  </span>
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Plan</span>
+                    <span className="px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Collaborate</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Grow</span>
+                  </div>
+                </footer>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Password strength: {strength >= 4 ? 'Strong' : strength >= 3 ? 'Medium' : 'Weak'}
+            </div>
+          </blockquote>
+        </section>
+
+        {/* Right Side: Unique Sign Up Form + Live 8-Character Email OTP */}
+        <section className="lg:col-span-6 w-full max-w-xl mx-auto">
+          <div className="rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-indigo-950/10 border border-white dark:border-slate-800 overflow-hidden">
+            <div className="h-1.5 w-full bg-gradient-to-r from-blue-600 via-pink-500 to-emerald-500" />
+
+            <div className="p-6 sm:p-7">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                    Create your OllySpace workspace
+                  </h2>
+                  <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
+                    Free for teams up to 15 members · Protected with 8-character OTP
+                  </p>
+                </div>
+                <Link to="/" className="shrink-0">
+                  <BrandLogo size="sm" showText={false} />
+                </Link>
+              </div>
+
+              {error && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                  {error}
+                </div>
+              )}
+
+              <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
+
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {/* Email + Inline Verify Email (8-char OTP) */}
+                <div className="space-y-2 rounded-2xl p-3.5 bg-gradient-to-br from-slate-50 via-indigo-50/40 to-blue-50/40 dark:from-slate-800/60 dark:to-slate-900 border border-indigo-100/80 dark:border-slate-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="signup-email"
+                      className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                    >
+                      Email address (Gmail or Work)
+                    </label>
+                    {isEmailVerified ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">
+                        <CheckCircle2 className="h-3 w-3" /> Verified (8-char OTP)
+                      </span>
+                    ) : isOtpOpen ? (
+                      <span className="text-[11px] font-semibold text-indigo-600">
+                        8-character OTP sent to mail
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">8-char OTP verification</span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      id="signup-email"
+                      type="email"
+                      required
+                      value={form.email}
+                      onChange={(e) => handleEmailChange(e.target.value)}
+                      placeholder="you@gmail.com or name@company.com"
+                      className="flex-1 h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                    />
+                    <Button
+                      type="button"
+                      variant={isEmailVerified ? 'secondary' : 'primary'}
+                      loading={otpSending}
+                      disabled={isEmailVerified}
+                      onClick={() => void handleSendSignupOtp()}
+                      className={
+                        isEmailVerified
+                          ? 'h-10 shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-600 text-white'
+                          : 'h-10 shrink-0 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-semibold shadow-sm'
+                      }
+                    >
+                      <MailCheck className="h-4 w-4" />
+                      {isEmailVerified
+                        ? 'Verified'
+                        : isOtpOpen
+                        ? 'Resend OTP'
+                        : 'Verify Email'}
+                    </Button>
+                  </div>
+
+                  {isOtpOpen && (
+                    <div className="mt-2 pt-2.5 border-t border-indigo-100 dark:border-slate-700 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+                        <span>
+                          Enter the <strong>8-character OTP</strong> sent to{' '}
+                          <strong className="text-slate-900 dark:text-white">{otpSentToEmail}</strong>
+                        </span>
+                        <span className="font-mono font-semibold text-indigo-600">
+                          {otpCode.length}/8
+                        </span>
+                      </div>
+
+                      {otpDevPreview && (
+                        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[11px] text-indigo-700 dark:text-indigo-300">
+                          <span>
+                            Preview OTP: <strong className="font-mono">{otpDevPreview}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setOtpCode(otpDevPreview)}
+                            className="font-semibold underline"
+                          >
+                            Fill 8-char code
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
+                        <input
+                          id="signup-otp"
+                          type="text"
+                          aria-label="8-character OTP code"
+                          maxLength={8}
+                          value={otpCode}
+                          onChange={(e) =>
+                            setOtpCode(
+                              e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+                            )
+                          }
+                          placeholder="A7K9P2X4"
+                          className="flex-1 h-10 px-3 rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-sm font-bold tracking-[0.28em] text-center uppercase text-slate-900 dark:text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                        />
+                        <Button
+                          type="button"
+                          loading={otpVerifying}
+                          onClick={() => void handleConfirmSignupOtp()}
+                          className="h-10 shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                        >
+                          Confirm OTP
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  <Input
+                    label="Full name"
+                    required
+                    value={form.fullName}
+                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                    placeholder="Jordan Taylor"
+                  />
+                  <Input
+                    label="Company name"
+                    required
+                    value={form.companyName}
+                    onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                    placeholder="Acme Corp"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  <Input
+                    label="Workspace name"
+                    required
+                    value={form.workspaceName}
+                    onChange={(e) => setForm({ ...form, workspaceName: e.target.value })}
+                    placeholder="Acme HQ"
+                  />
+                  <Input
+                    label="Country"
+                    required
+                    value={form.country}
+                    onChange={(e) => setForm({ ...form, country: e.target.value })}
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  <div className="relative">
+                    <Input
+                      label="Password"
+                      type={showPw ? 'text' : 'password'}
+                      required
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                      placeholder="Min 8 chars, upper, lower, number"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Toggle password visibility"
+                      onClick={() => setShowPw(!showPw)}
+                      className="absolute right-3 top-8 text-slate-400"
+                    >
+                      {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  <Input
+                    label="Confirm password"
+                    type={showPw ? 'text' : 'password'}
+                    required
+                    value={form.confirmPassword}
+                    onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                    placeholder="Repeat password"
+                  />
+                </div>
+
+                {form.password && (
+                  <div className="space-y-1">
+                    <div className="flex gap-1 h-1.5">
+                      {[1, 2, 3, 4, 5].map((lvl) => (
+                        <div
+                          key={lvl}
+                          className={`flex-1 rounded-full ${
+                            strength >= lvl
+                              ? strength >= 4
+                                ? 'bg-emerald-500'
+                                : 'bg-amber-500'
+                              : 'bg-slate-200 dark:bg-slate-800'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Password strength: {strength >= 4 ? 'Strong' : strength >= 3 ? 'Medium' : 'Weak'}
+                    </p>
+                  </div>
+                )}
+
+                <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={form.acceptTerms}
+                    onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })}
+                    className="mt-0.5 rounded border-slate-300 text-brand-600"
+                  />
+                  <span>
+                    I accept the{' '}
+                    <Link to="/terms" className="text-brand-600 hover:underline">
+                      Terms and Conditions
+                    </Link>{' '}
+                    and{' '}
+                    <Link to="/privacy" className="text-brand-600 hover:underline">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+
+                <Button
+                  type="submit"
+                  loading={loading}
+                  className="w-full h-11 rounded-xl bg-gradient-to-r from-indigo-600 via-brand-600 to-pink-600 hover:opacity-95 text-white font-semibold shadow-md shadow-indigo-500/25"
+                >
+                  Create Workspace <ArrowRight className="h-4 w-4" />
+                </Button>
+              </form>
+
+              <p className="mt-4 text-center text-xs text-slate-500">
+                Already have an account?{' '}
+                <Link to="/login" className="text-brand-600 font-semibold hover:underline">
+                  Sign in
+                </Link>
               </p>
             </div>
-          )}
-
-          <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
-            <input
-              type="checkbox"
-              checked={form.acceptTerms}
-              onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })}
-              className="mt-0.5 rounded border-slate-300 text-brand-600"
-            />
-            <span>
-              I accept the{' '}
-              <Link to="/terms" className="text-brand-600 hover:underline">
-                Terms and Conditions
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="text-brand-600 hover:underline">
-                Privacy Policy
-              </Link>
-              .
-            </span>
-          </label>
-
-          <Button type="submit" loading={loading} className="w-full">
-            Create Workspace
-          </Button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-slate-500">
-          Already have an account?{' '}
-          <Link to="/login" className="text-brand-600 font-semibold hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </Card>
-      </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
@@ -1086,12 +1367,12 @@ export function VerifyEmailPage() {
           </Link>
           <ShieldCheck className="h-8 w-8 text-brand-600 mx-auto" />
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">Verify your email</h1>
-          <p className="mt-1 text-xs text-slate-500">Enter the 6-digit OTP sent to your work email.</p>
+          <p className="mt-1 text-xs text-slate-500">Enter the 8-character OTP sent to your email.</p>
         </div>
         {devCode && (
           <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-950/40 text-xs text-brand-700 dark:text-brand-300 flex items-center justify-between gap-2">
             <span>
-              Verification code (SMTP not configured yet): <strong>{devCode}</strong>
+              Verification code (SMTP not configured yet): <strong className="font-mono">{devCode}</strong>
             </span>
             <button
               type="button"
@@ -1104,7 +1385,14 @@ export function VerifyEmailPage() {
         )}
         <form onSubmit={verify} className="space-y-4">
           <Input label="Work email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Input label="6-digit OTP code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />
+          <Input
+            label="8-character OTP code"
+            required
+            maxLength={8}
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+            placeholder="A7K9P2X4"
+          />
           <Button type="submit" loading={loading} className="w-full">
             Verify & Continue
           </Button>

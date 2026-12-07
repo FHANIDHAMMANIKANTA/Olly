@@ -17,8 +17,14 @@ export function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export function generateOtpCode(): string {
-  return String(crypto.randomInt(100000, 999999));
+const OTP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function generateOtpCode(length = 8): string {
+  let code = '';
+  for (let i = 0; i < length; i++) {
+    code += OTP_ALPHABET[crypto.randomInt(0, OTP_ALPHABET.length)];
+  }
+  return code;
 }
 
 export function generateSecureToken(bytes = 32): string {
