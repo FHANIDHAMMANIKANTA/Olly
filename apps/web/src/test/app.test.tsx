@@ -67,13 +67,15 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.equal(emailInput.value, 'jordan@company.com');
   });
 
-  it('renders RegisterPage with team artwork, quotation, email OTP button, and password strength', () => {
-    const { getByText, getByLabelText, getByAltText, getByRole } = render(
+  it('renders RegisterPage with Dream Bigger artwork, top logo, OTP verify, OAuth buttons, and password strength', () => {
+    const { getByText, getByLabelText, getAllByAltText, getByRole } = render(
       wrap(React.createElement(RegisterPage, null))
     );
-    assert.ok(getByAltText('Plan, Collaborate, and Grow together in OllySpace'));
-    assert.ok(getByText(/Great teams don't just share tasks/i));
+    assert.ok(getAllByAltText('Dream Bigger. Build Together.').length >= 1);
     assert.ok(getByRole('button', { name: /Verify Email/i }));
+    assert.ok(getByRole('button', { name: /Continue with Google/i }));
+    assert.ok(getByRole('button', { name: /GitHub Sign Up/i }));
+    assert.ok(getByRole('button', { name: /Microsoft Sign Up/i }));
     const pwInput = getByLabelText('Password') as HTMLInputElement;
     fireEvent.change(pwInput, { target: { value: 'StrongPass123!' } });
     assert.ok(getByText('Password strength: Strong'));
