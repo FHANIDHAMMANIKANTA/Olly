@@ -10,11 +10,8 @@ import {
   EyeOff,
   Lock,
   Mail,
-  Megaphone,
   Shield,
   ShieldCheck,
-  Users,
-  Video,
   Zap,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
@@ -532,28 +529,17 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-50 dark:bg-slate-950">
-      {/* Full-bleed sunlit collaboration illustration backdrop (matches OllySpace mockup) */}
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src={appPath('/ollyspace-login-hero.jpg')}
-          alt=""
-          aria-hidden="true"
-          className="h-full w-full object-cover object-[28%_bottom] lg:object-bottom opacity-30 lg:opacity-100 dark:opacity-20"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/90 via-white/30 to-transparent lg:from-white/80 lg:via-white/15 lg:to-transparent dark:from-slate-950/90 dark:via-slate-950/70" />
-        <div className="absolute inset-y-0 left-0 w-full lg:w-7/12 bg-gradient-to-r from-white/75 via-white/35 to-transparent lg:from-white/70 lg:via-transparent dark:from-slate-950/80" />
-        <div className="absolute -top-24 -right-24 h-[460px] w-[460px] rounded-full bg-indigo-400/25 blur-3xl" />
-        <div className="absolute -bottom-28 right-12 h-[420px] w-[420px] rounded-full bg-violet-400/25 blur-3xl" />
-      </div>
+    <div className="min-h-screen flex flex-col relative overflow-x-hidden bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
+      <div className="pointer-events-none fixed -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
+      <div className="pointer-events-none fixed -bottom-28 right-1/4 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
 
       <AuthTopNav mode="login" />
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         {/* Left Hero Showcase */}
-        <section className="hidden lg:flex lg:col-span-7 flex-col justify-between min-h-[600px] pb-2">
-          <div className="space-y-3 pt-2">
-            <h1 className="text-4xl xl:text-[52px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
+        <section className="hidden lg:flex lg:col-span-7 flex-col gap-5">
+          <div className="space-y-2.5">
+            <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
               Work Together.
               <br />
               <span className="text-indigo-600 dark:text-indigo-400">Achieve </span>
@@ -574,84 +560,36 @@ export function LoginPage() {
                 </svg>
               </span>
             </h1>
-            <p className="text-base font-medium text-slate-700 dark:text-slate-300 max-w-md">
+            <p className="text-base font-medium text-slate-600 dark:text-slate-300 max-w-md">
               Bring your team together with a powerful workspace.
             </p>
           </div>
 
-          {/* Floating workspace cards over the upper office windows (leaving the team clear below) */}
-          <div className="relative flex-1 min-h-[340px]">
-            {/* Floating Announcements Card */}
-            <div className="absolute top-3 left-0 -rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-white px-3.5 py-2.5 w-44">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                <span className="h-6 w-6 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center">
-                  <Megaphone className="h-3.5 w-3.5" />
-                </span>
-                Announcements
-              </div>
-              <div className="mt-2 space-y-1.5">
-                <div className="h-1.5 w-28 rounded-full bg-slate-200" />
-                <div className="h-1.5 w-20 rounded-full bg-slate-100" />
-              </div>
-            </div>
-
-            {/* Floating Group Meeting Card */}
-            <div className="absolute top-2 left-48 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-white px-3.5 py-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                <Users className="h-3.5 w-3.5 text-indigo-600" />
-                Group Meeting
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  <span className="h-6 w-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    A
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    J
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    S
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold flex items-center justify-center ring-2 ring-white">
-                    +3
-                  </span>
-                </div>
-                <span className="h-6 w-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                  <Video className="h-3 w-3" />
-                </span>
-              </div>
-            </div>
-
-            {/* Floating Channels Card */}
-            <div className="absolute top-0 right-4 rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-white px-4 py-3 w-44">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <span className="text-indigo-600">#</span> Channels
-              </div>
-              <ul className="mt-2 space-y-1 text-xs font-medium text-slate-600">
-                <li><span className="text-indigo-500">#</span> general</li>
-                <li><span className="text-emerald-500">#</span> design</li>
-                <li><span className="text-violet-500">#</span> development</li>
-                <li><span className="text-pink-500">#</span> random</li>
-              </ul>
-            </div>
+          {/* Exact team photo rendered at its natural 3:2 aspect ratio — zero zoom/crop distortion */}
+          <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white">
+            <img
+              src={appPath('/ollyspace-login-hero.jpg')}
+              alt="Team collaborating inside OllySpace"
+              className="w-full h-auto block select-none"
+            />
           </div>
 
           {/* Bottom Trust Pills */}
-          <div className="self-start bg-white/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-white px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-700">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-6 w-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <div className="self-start bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-slate-200/70 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center gap-5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-6 w-6 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center">
                 <Shield className="h-3.5 w-3.5" />
               </span>
               Secure &amp; Reliable
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-6 w-6 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-6 w-6 rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-600 flex items-center justify-center">
                 <Zap className="h-3.5 w-3.5" />
               </span>
               Real-time Collaboration
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-6 w-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-6 w-6 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center">
                 <Cloud className="h-3.5 w-3.5" />
               </span>
               Anytime, Anywhere
