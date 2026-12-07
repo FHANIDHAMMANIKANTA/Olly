@@ -57,7 +57,11 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
 
   it('renders LoginPage with email and password form fields', () => {
     const { getByText, getByLabelText } = render(wrap(React.createElement(LoginPage, null)));
-    assert.ok(getByText('Sign in to OllySpace'));
+    assert.ok(getByText('Welcome Back!'));
+    assert.ok(getByText('Workspace'));
+    assert.ok(getByText('Features'));
+    assert.ok(getByText('Solutions'));
+    assert.ok(getByText('Resources'));
     const emailInput = getByLabelText('Email address') as HTMLInputElement;
     fireEvent.change(emailInput, { target: { value: 'jordan@company.com' } });
     assert.equal(emailInput.value, 'jordan@company.com');

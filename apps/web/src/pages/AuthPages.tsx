@@ -1,9 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Cloud,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Megaphone,
+  Shield,
+  ShieldCheck,
+  Users,
+  Video,
+  Zap,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
-import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
+import { API_ORIGIN, apiRequest, appPath, appUrl, setAccessToken } from '@/lib/api';
 import {
   createGoogleNoncePair,
   ENV_GOOGLE_CLIENT_ID,
@@ -383,6 +399,62 @@ export function OAuthCallbackPage() {
   );
 }
 
+export function AuthTopNav({ mode }: { mode: 'login' | 'register' }) {
+  return (
+    <header className="relative z-20 border-b border-slate-200/70 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-8">
+          <Link to="/" className="flex items-center shrink-0">
+            <BrandLogo size="md" />
+          </Link>
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <Link to="/" className="hover:text-brand-600 transition-colors">
+              Workspace
+            </Link>
+            <Link to="/features" className="hover:text-brand-600 transition-colors">
+              Features
+            </Link>
+            <Link to="/features#solutions" className="hover:text-brand-600 transition-colors">
+              Solutions
+            </Link>
+            <Link to="/about" className="inline-flex items-center gap-1 hover:text-brand-600 transition-colors">
+              Resources <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </Link>
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs sm:text-sm">
+          {mode === 'login' ? (
+            <>
+              <span className="hidden sm:inline text-slate-600 dark:text-slate-400">
+                Don&apos;t have an account?
+              </span>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700"
+              >
+                Sign up <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <span className="hidden sm:inline text-slate-600 dark:text-slate-400">
+                Already have an account?
+              </span>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700"
+              >
+                Sign in <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -460,89 +532,268 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
-      <Card className="w-full max-w-md p-7">
-        <div className="text-center mb-6">
-          <Link to="/" className="inline-block">
-            <BrandLogo size="lg" />
-          </Link>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Sign in to OllySpace</h1>
-          <p className="mt-1 text-sm text-slate-500">Enter your work email and password</p>
-        </div>
+    <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
+      <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 right-1/4 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
 
-        {error && (
-          <div className="mb-4 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
-            {error}
+      <AuthTopNav mode="login" />
+
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        {/* Left Hero Showcase */}
+        <section className="hidden lg:flex lg:col-span-7 flex-col gap-6">
+          <div className="space-y-3">
+            <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1]">
+              Work Together.
+              <br />
+              <span className="text-indigo-600 dark:text-indigo-400">Achieve </span>
+              <span className="relative inline-block text-pink-600 dark:text-pink-400">
+                More.
+                <svg
+                  viewBox="0 0 140 14"
+                  className="absolute -bottom-1.5 left-0 w-full h-3 text-pink-500"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 10C38 3 98 2 137 8"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p className="text-base text-slate-600 dark:text-slate-300 max-w-md">
+              Bring your team together with a powerful workspace.
+            </p>
           </div>
-        )}
 
-        <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            label="Email address"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@company.com or you@gmail.com"
-          />
-          <div className="relative">
-            <Input
-              label="Password"
-              type={showPw ? 'text' : 'password'}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
+          <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white/70">
+            <img
+              src={appPath('/ollyspace-login-hero.jpg')}
+              alt="Team collaborating inside OllySpace"
+              className="w-full h-[390px] object-cover object-bottom"
             />
-            <button
-              type="button"
-              aria-label="Toggle password visibility"
-              onClick={() => setShowPw(!showPw)}
-              className="absolute right-3 top-8 text-slate-400 hover:text-slate-600"
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-white/75 via-white/25 to-transparent" />
+
+            {/* Floating Announcements Card */}
+            <div className="absolute top-5 left-5 -rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-3.5 py-2.5 w-44">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                <span className="h-6 w-6 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center">
+                  <Megaphone className="h-3.5 w-3.5" />
+                </span>
+                Announcements
+              </div>
+              <div className="mt-2 space-y-1.5">
+                <div className="h-1.5 w-28 rounded-full bg-slate-200" />
+                <div className="h-1.5 w-20 rounded-full bg-slate-100" />
+              </div>
+            </div>
+
+            {/* Floating Group Meeting Card */}
+            <div className="absolute top-6 left-52 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-3.5 py-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                <Users className="h-3.5 w-3.5 text-indigo-600" />
+                Group Meeting
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="flex -space-x-2">
+                  <span className="h-6 w-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                    A
+                  </span>
+                  <span className="h-6 w-6 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                    J
+                  </span>
+                  <span className="h-6 w-6 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                    S
+                  </span>
+                  <span className="h-6 w-6 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold flex items-center justify-center ring-2 ring-white">
+                    +3
+                  </span>
+                </div>
+                <span className="h-6 w-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <Video className="h-3 w-3" />
+                </span>
+              </div>
+            </div>
+
+            {/* Floating Channels Card */}
+            <div className="absolute top-4 right-5 rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-4 py-3 w-44">
+              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <span className="text-indigo-600">#</span> Channels
+              </div>
+              <ul className="mt-2 space-y-1 text-xs font-medium text-slate-600">
+                <li><span className="text-indigo-500">#</span> general</li>
+                <li><span className="text-emerald-500">#</span> design</li>
+                <li><span className="text-violet-500">#</span> development</li>
+                <li><span className="text-pink-500">#</span> random</li>
+              </ul>
+            </div>
+
+            {/* Bottom Trust Pills */}
+            <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-700">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-6 w-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <Shield className="h-3.5 w-3.5" />
+                </span>
+                Secure &amp; Reliable
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-6 w-6 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+                  <Zap className="h-3.5 w-3.5" />
+                </span>
+                Real-time Collaboration
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-6 w-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <Cloud className="h-3.5 w-3.5" />
+                </span>
+                Anytime, Anywhere
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Sign-In Card */}
+        <section className="lg:col-span-5 w-full max-w-md mx-auto">
+          <Card className="rounded-3xl p-7 sm:p-8 shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900">
+            <div className="text-center mb-6">
+              <Link to="/" className="inline-block">
+                <BrandLogo size="lg" />
+              </Link>
+              <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
+                Welcome Back!
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Sign in to your OllySpace workspace
+              </p>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="login-email"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Email address
+                </label>
+                <div className="relative">
+                  <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="name@company.com or you@gmail.com"
+                    className="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
+                  <input
+                    id="login-password"
+                    type={showPw ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Toggle password visibility"
+                    onClick={() => setShowPw(!showPw)}
+                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {needsMfa && (
+                <Input
+                  label="MFA Code"
+                  required
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="6-digit code"
+                />
+              )}
+
+              <div className="flex items-center justify-between text-xs">
+                <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-slate-300 text-brand-600"
+                  />
+                  Remember me
+                </label>
+                <Link to="/forgot-password" className="text-brand-600 hover:underline font-medium">
+                  Forgot password?
+                </Link>
+              </div>
+
+              <Button
+                type="submit"
+                loading={loading}
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-indigo-600 via-brand-600 to-violet-600 hover:opacity-95 text-white font-semibold shadow-md shadow-indigo-500/25"
+              >
+                Sign In <ArrowRight className="h-4 w-4" />
+              </Button>
+            </form>
+
+            <div className="mt-5">
+              <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
+            </div>
+
+            <Link
+              to="/register"
+              className="mt-2 flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700 transition"
             >
-              {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-
-          {needsMfa && (
-            <Input
-              label="MFA Code"
-              required
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value)}
-              placeholder="6-digit code"
-            />
-          )}
-
-          <div className="flex items-center justify-between text-xs">
-            <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-slate-300 text-brand-600"
-              />
-              Remember me
-            </label>
-            <Link to="/forgot-password" className="text-brand-600 hover:underline font-medium">
-              Forgot password?
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex -space-x-2 shrink-0">
+                  <span className="h-7 w-7 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                    O
+                  </span>
+                  <span className="h-7 w-7 rounded-full bg-violet-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                    S
+                  </span>
+                  <span className="h-7 w-7 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                    +
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                    Join a thriving workspace
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    Connect, collaborate and grow together.
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
             </Link>
-          </div>
-
-          <Button type="submit" loading={loading} className="w-full">
-            Sign in
-          </Button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-slate-500">
-          New to OllySpace?{' '}
-          <Link to="/register" className="text-brand-600 font-semibold hover:underline">
-            Create a workspace
-          </Link>
-        </p>
-      </Card>
+          </Card>
+        </section>
+      </main>
     </div>
   );
 }
@@ -605,8 +856,10 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4 py-10">
-      <Card className="w-full max-w-lg p-7">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
+      <AuthTopNav mode="register" />
+      <div className="flex-1 flex items-center justify-center p-4 py-10">
+        <Card className="w-full max-w-lg rounded-3xl p-7 shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800">
         <div className="text-center mb-6">
           <Link to="/" className="inline-block">
             <BrandLogo size="lg" />
@@ -748,6 +1001,7 @@ export function RegisterPage() {
           </Link>
         </p>
       </Card>
+      </div>
     </div>
   );
 }

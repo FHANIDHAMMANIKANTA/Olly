@@ -11,11 +11,11 @@ export function PublicNavbar() {
           <BrandLogo />
         </Link>
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <Link to="/features" className="hover:text-brand-600 transition-colors">Product</Link>
+          <Link to="/" className="hover:text-brand-600 transition-colors">Workspace</Link>
+          <Link to="/features" className="hover:text-brand-600 transition-colors">Features</Link>
           <Link to="/features#solutions" className="hover:text-brand-600 transition-colors">Solutions</Link>
-          <Link to="/features#ai" className="hover:text-brand-600 transition-colors">Features</Link>
-          <Link to="/pricing" className="hover:text-brand-600 transition-colors">Pricing</Link>
           <Link to="/about" className="hover:text-brand-600 transition-colors">Resources</Link>
+          <Link to="/pricing" className="hover:text-brand-600 transition-colors">Pricing</Link>
         </nav>
         <div className="flex items-center gap-3">
           <Link to="/login">
