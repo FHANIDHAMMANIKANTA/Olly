@@ -57,9 +57,11 @@ interface OAuthProvidersResponse {
 function GoogleAuthSection({
   inviteToken,
   onError,
+  variant = 'default',
 }: {
   inviteToken: string | null;
   onError: (msg: string) => void;
+  variant?: 'default' | 'compact-grid';
 }) {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -245,6 +247,97 @@ function GoogleAuthSection({
     );
   }
 
+  async function handleSupabaseProvider(provider: 'github' | 'azure', label: string) {
+    const supabase = getSupabaseClient(providers?.supabase);
+    if (!supabase) {
+      onError(`${label} Sign-In requires Supabase Auth configuration.`);
+      return;
+    }
+    const redirectTo = inviteToken
+      ? appUrl(`/oauth/callback?invite=${encodeURIComponent(inviteToken)}`)
+      : appUrl('/oauth/callback');
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo },
+    });
+    if (error) {
+      onError(error.message || `${label} Sign-In is not enabled on Supabase yet.`);
+    }
+  }
+
+  const googleGlyph = (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+      />
+    </svg>
+  );
+
+  if (variant === 'compact-grid') {
+    return (
+      <div className="space-y-3.5">
+        <div className="relative flex items-center">
+          <div className="flex-grow border-t border-slate-200" />
+          <span className="px-3 text-xs text-slate-500">or continue with</span>
+          <div className="flex-grow border-t border-slate-200" />
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          <button
+            type="button"
+            aria-label="Continue with Google"
+            onClick={() => void handleGoogleContinue()}
+            className="h-11 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition flex items-center justify-center"
+          >
+            {googleGlyph}
+          </button>
+
+          <button
+            type="button"
+            aria-label="Continue with GitHub"
+            onClick={() => void handleSupabaseProvider('github', 'GitHub')}
+            className="h-11 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition flex items-center justify-center text-slate-900"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Continue with Microsoft"
+            onClick={() => void handleSupabaseProvider('azure', 'Microsoft')}
+            className="h-11 rounded-xl border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 transition flex items-center justify-center"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="2" width="9" height="9" fill="#F25022" />
+              <rect x="13" y="2" width="9" height="9" fill="#7FBA00" />
+              <rect x="2" y="13" width="9" height="9" fill="#00A4EF" />
+              <rect x="13" y="13" width="9" height="9" fill="#FFB900" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3 mb-4">
       <div
@@ -259,24 +352,7 @@ function GoogleAuthSection({
           className="w-full justify-center gap-2.5"
           onClick={() => void handleGoogleContinue()}
         >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
-            />
-          </svg>
+          {googleGlyph}
           Continue with Google
         </Button>
       )}
@@ -400,25 +476,35 @@ export function OAuthCallbackPage() {
 }
 
 export function AuthTopNav({ mode }: { mode: 'login' | 'register' }) {
+  const isLogin = mode === 'login';
   return (
-    <header className="relative z-20 border-b border-slate-200/70 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <header
+      className={
+        isLogin
+          ? 'relative z-20 bg-gradient-to-b from-white/85 via-white/45 to-transparent'
+          : 'relative z-20 border-b border-slate-200/70 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md'
+      }
+    >
+      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center shrink-0">
-            <BrandLogo size="md" />
+            <BrandLogo size="md" borderless={isLogin} />
           </Link>
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-700 dark:text-slate-300">
-            <Link to="/" className="hover:text-brand-600 transition-colors">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-800 dark:text-slate-300">
+            <Link to="/" className="hover:text-[#4F2CF6] transition-colors">
               Workspace
             </Link>
-            <Link to="/features" className="hover:text-brand-600 transition-colors">
+            <Link to="/features" className="hover:text-[#4F2CF6] transition-colors">
               Features
             </Link>
-            <Link to="/features#solutions" className="hover:text-brand-600 transition-colors">
+            <Link to="/features#solutions" className="hover:text-[#4F2CF6] transition-colors">
               Solutions
             </Link>
-            <Link to="/about" className="inline-flex items-center gap-1 hover:text-brand-600 transition-colors">
-              Resources <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-1 hover:text-[#4F2CF6] transition-colors"
+            >
+              Resources <ChevronDown className="h-3.5 w-3.5 opacity-75" />
             </Link>
           </nav>
         </div>
@@ -426,12 +512,12 @@ export function AuthTopNav({ mode }: { mode: 'login' | 'register' }) {
         <div className="flex items-center gap-2 text-xs sm:text-sm">
           {mode === 'login' ? (
             <>
-              <span className="hidden sm:inline text-slate-600 dark:text-slate-400">
+              <span className="hidden sm:inline text-slate-700">
                 Don&apos;t have an account?
               </span>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:text-brand-700"
+                className="inline-flex items-center gap-1 font-semibold text-[#5B21B6] hover:text-[#43188E]"
               >
                 Sign up <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -466,7 +552,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [needsMfa, setNeedsMfa] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(oauthError || '');
@@ -532,194 +618,223 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
-      <div className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 right-1/4 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
+    <div className="relative min-h-screen flex flex-col overflow-hidden bg-[#ECEFFF]">
+      {/* Full-bleed Sunlit Office Background + Upper-Left Soft Veil + Periwinkle Right Waves */}
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <img
+          src={appPath('/ollyspace-login-hero.jpg')}
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover object-[24%_bottom] lg:object-bottom select-none"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 16% 18%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0.4) 24%, rgba(255,255,255,0) 44%)',
+          }}
+        />
+        <div className="absolute -top-24 -right-20 h-[440px] w-[520px] rounded-[46%] bg-[#B5BEFF]/65 blur-[2px] rotate-12" />
+        <div className="absolute top-12 -right-32 h-[360px] w-[380px] rounded-full bg-[#8793FF]/45" />
+        <div className="absolute -bottom-32 -right-12 h-[420px] w-[640px] rounded-[50%] bg-[#9FA8FF]/55 -rotate-6" />
+        <div className="absolute -bottom-24 right-[16%] h-[280px] w-[360px] rounded-full bg-[#7A84F8]/30 blur-2xl" />
+      </div>
 
       <AuthTopNav mode="login" />
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Left Hero Showcase */}
-        <section className="hidden lg:flex lg:col-span-7 flex-col gap-6">
-          <div className="space-y-3">
-            <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1]">
-              Work Together.
-              <br />
-              <span className="text-indigo-600 dark:text-indigo-400">Achieve </span>
-              <span className="relative inline-block text-pink-600 dark:text-pink-400">
-                More.
-                <svg
-                  viewBox="0 0 140 14"
-                  className="absolute -bottom-1.5 left-0 w-full h-3 text-pink-500"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M3 10C38 3 98 2 137 8"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            </h1>
-            <p className="text-base text-slate-600 dark:text-slate-300 max-w-md">
-              Bring your team together with a powerful workspace.
-            </p>
-          </div>
-
-          <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white/70">
-            <img
-              src={appPath('/ollyspace-login-hero.jpg')}
-              alt="Team collaborating inside OllySpace"
-              className="w-full h-[390px] object-cover object-bottom"
-            />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-white/75 via-white/25 to-transparent" />
-
-            {/* Floating Announcements Card */}
-            <div className="absolute top-5 left-5 -rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-3.5 py-2.5 w-44">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                <span className="h-6 w-6 rounded-lg bg-violet-100 text-violet-600 flex items-center justify-center">
-                  <Megaphone className="h-3.5 w-3.5" />
+      <main className="relative z-10 flex-1 max-w-[1380px] w-full mx-auto px-5 sm:px-8 lg:px-10 pt-1 pb-5 lg:py-3 grid lg:grid-cols-12 gap-6 items-center">
+        {/* Left Hero Typography, Floating Workspace Cards & Bottom Trust Strip */}
+        <section className="hidden lg:flex lg:col-span-7 flex-col justify-between min-h-[calc(100vh-5.5rem)] py-1">
+          <div>
+            <div className="space-y-3 max-w-xl">
+              <h1 className="text-[48px] xl:text-[56px] font-extrabold tracking-tight text-slate-950 leading-[1.06]">
+                Work Together.
+                <br />
+                <span className="bg-gradient-to-r from-[#2563EB] via-[#4F46E5] to-[#6D28D9] bg-clip-text text-transparent">
+                  Achieve{' '}
                 </span>
-                Announcements
-              </div>
-              <div className="mt-2 space-y-1.5">
-                <div className="h-1.5 w-28 rounded-full bg-slate-200" />
-                <div className="h-1.5 w-20 rounded-full bg-slate-100" />
-              </div>
-            </div>
-
-            {/* Floating Group Meeting Card */}
-            <div className="absolute top-6 left-52 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-3.5 py-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                <Users className="h-3.5 w-3.5 text-indigo-600" />
-                Group Meeting
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  <span className="h-6 w-6 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    A
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    J
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
-                    S
-                  </span>
-                  <span className="h-6 w-6 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold flex items-center justify-center ring-2 ring-white">
-                    +3
-                  </span>
-                </div>
-                <span className="h-6 w-6 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                  <Video className="h-3 w-3" />
+                <span className="relative inline-block text-[#EC1B7E]">
+                  More.
+                  <svg
+                    viewBox="0 0 156 16"
+                    className="absolute -bottom-2 left-0 w-full h-3.5 text-[#EC1B7E]"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M3 11.5C44 3.5 110 2.5 153 8.5"
+                      stroke="currentColor"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
                 </span>
-              </div>
-            </div>
-
-            {/* Floating Channels Card */}
-            <div className="absolute top-4 right-5 rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-4 py-3 w-44">
-              <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <span className="text-indigo-600">#</span> Channels
-              </div>
-              <ul className="mt-2 space-y-1 text-xs font-medium text-slate-600">
-                <li><span className="text-indigo-500">#</span> general</li>
-                <li><span className="text-emerald-500">#</span> design</li>
-                <li><span className="text-violet-500">#</span> development</li>
-                <li><span className="text-pink-500">#</span> random</li>
-              </ul>
-            </div>
-
-            {/* Bottom Trust Pills */}
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-100 px-4 py-2.5 flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-700">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-6 w-6 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <Shield className="h-3.5 w-3.5" />
-                </span>
-                Secure &amp; Reliable
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-6 w-6 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
-                  <Zap className="h-3.5 w-3.5" />
-                </span>
-                Real-time Collaboration
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-6 w-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Cloud className="h-3.5 w-3.5" />
-                </span>
-                Anytime, Anywhere
-              </span>
-            </div>
-          </div>
-        </section>
-
-        {/* Right Sign-In Card */}
-        <section className="lg:col-span-5 w-full max-w-md mx-auto">
-          <Card className="rounded-3xl p-7 sm:p-8 shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900">
-            <div className="text-center mb-6">
-              <Link to="/" className="inline-block">
-                <BrandLogo size="lg" />
-              </Link>
-              <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-                Welcome Back!
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Sign in to your OllySpace workspace
+              </h1>
+              <p className="text-[16px] font-medium text-slate-800 max-w-md pt-1">
+                Bring your team together with a powerful workspace.
               </p>
             </div>
 
+            {/* Floating Workspace Feature Cards */}
+            <div className="mt-7 flex flex-wrap items-start gap-5">
+              {/* Announcements Card */}
+              <div className="-rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_14px_34px_rgba(30,27,75,0.12)] border border-white px-4 py-3.5 w-48">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                  <Megaphone className="h-4 w-4 text-[#5B21B6]" />
+                  Announcements
+                </div>
+                <div className="mt-2.5 space-y-1.5">
+                  <div className="h-2 w-28 rounded-full bg-slate-200/80" />
+                  <div className="h-2 w-20 rounded-full bg-slate-100" />
+                </div>
+              </div>
+
+              {/* Group Meeting Card */}
+              <div className="mt-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_14px_34px_rgba(30,27,75,0.12)] border border-white px-4 py-3">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                  <Users className="h-4 w-4 text-[#5B21B6]" />
+                  Group Meeting
+                </div>
+                <div className="mt-2.5 flex items-center gap-2.5">
+                  <div className="flex -space-x-2">
+                    <span className="h-7 w-7 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      M
+                    </span>
+                    <span className="h-7 w-7 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      A
+                    </span>
+                    <span className="h-7 w-7 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      R
+                    </span>
+                    <span className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      +3
+                    </span>
+                  </div>
+                  <span className="h-7 w-7 rounded-lg bg-[#5B21B6] text-white flex items-center justify-center shadow-sm">
+                    <Video className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </div>
+
+              {/* # Channels Card */}
+              <div className="-mt-2 rotate-2 bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_14px_34px_rgba(30,27,75,0.12)] border border-white px-4 py-3.5 w-48">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
+                  <span className="h-5 w-5 rounded-md bg-violet-100 text-[#5B21B6] flex items-center justify-center text-[11px] font-extrabold">
+                    #
+                  </span>
+                  Channels
+                </div>
+                <ul className="mt-2 space-y-1 text-xs font-medium text-slate-700">
+                  <li>
+                    <span className="text-blue-600 font-bold">#</span> general
+                  </li>
+                  <li>
+                    <span className="text-emerald-600 font-bold">#</span> design
+                  </li>
+                  <li>
+                    <span className="text-violet-600 font-bold">#</span> development
+                  </li>
+                  <li>
+                    <span className="text-pink-600 font-bold">#</span> random
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Trust Strip */}
+          <div className="self-start bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_14px_34px_rgba(30,27,75,0.14)] border border-white px-5 py-3 flex items-center gap-5 divide-x divide-slate-200 text-[11px] font-semibold text-slate-800">
+            <span className="inline-flex items-center gap-2.5">
+              <span className="h-7 w-7 rounded-lg bg-violet-100 text-[#5B21B6] flex items-center justify-center shrink-0">
+                <Shield className="h-4 w-4" />
+              </span>
+              <span>
+                Secure
+                <br />
+                &amp; Reliable
+              </span>
+            </span>
+            <span className="pl-5 inline-flex items-center gap-2.5">
+              <span className="h-7 w-7 rounded-lg bg-indigo-100 text-[#5B21B6] flex items-center justify-center shrink-0">
+                <Zap className="h-4 w-4" />
+              </span>
+              <span>
+                Real-time
+                <br />
+                Collaboration
+              </span>
+            </span>
+            <span className="pl-5 inline-flex items-center gap-2.5">
+              <span className="h-7 w-7 rounded-lg bg-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
+                <Cloud className="h-4 w-4" />
+              </span>
+              <span>
+                Anytime,
+                <br />
+                Anywhere
+              </span>
+            </span>
+          </div>
+        </section>
+
+        {/* Right Floating Sign-In Card */}
+        <section className="lg:col-span-5 w-full max-w-[420px] mx-auto lg:ml-auto">
+          <div className="rounded-[28px] p-7 shadow-[0_24px_60px_-15px_rgba(30,27,75,0.22)] border border-white bg-white">
+            <div className="text-center mb-6">
+              <Link to="/" className="inline-block">
+                <BrandLogo size="lg" borderless />
+              </Link>
+              <h2 className="mt-4 text-[26px] font-extrabold tracking-tight text-slate-950">
+                Welcome Back!
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">Sign in to your workspace</p>
+            </div>
+
             {error && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="login-email"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <div>
+                <label htmlFor="login-email" className="sr-only">
                   Email address
                 </label>
                 <div className="relative">
-                  <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
                     id="login-email"
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com or you@gmail.com"
-                    className="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                    placeholder="Email address"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/15 outline-none"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
+              <div>
+                <label htmlFor="login-password" className="sr-only">
                   Password
                 </label>
                 <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
+                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-3.5" />
                   <input
                     id="login-password"
                     type={showPw ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                    placeholder="Password"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5B21B6] focus:ring-2 focus:ring-[#5B21B6]/15 outline-none"
                   />
                   <button
                     type="button"
                     aria-label="Toggle password visibility"
                     onClick={() => setShowPw(!showPw)}
-                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
+                    className="absolute right-3.5 top-3.5 text-slate-400 hover:text-slate-600"
                   >
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -736,17 +851,20 @@ export function LoginPage() {
                 />
               )}
 
-              <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400">
+              <div className="flex items-center justify-between text-xs pt-0.5">
+                <label className="inline-flex items-center gap-2 text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-brand-600"
+                    className="rounded border-slate-300 text-[#5B21B6]"
                   />
                   Remember me
                 </label>
-                <Link to="/forgot-password" className="text-brand-600 hover:underline font-medium">
+                <Link
+                  to="/forgot-password"
+                  className="text-[#5B21B6] hover:underline font-semibold"
+                >
                   Forgot password?
                 </Link>
               </div>
@@ -754,34 +872,38 @@ export function LoginPage() {
               <Button
                 type="submit"
                 loading={loading}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-indigo-600 via-brand-600 to-violet-600 hover:opacity-95 text-white font-semibold shadow-md shadow-indigo-500/25"
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#4F2CF6] to-[#5B21B6] hover:opacity-95 text-white font-semibold text-[15px] shadow-lg shadow-indigo-600/25"
               >
                 Sign In <ArrowRight className="h-4 w-4" />
               </Button>
             </form>
 
             <div className="mt-5">
-              <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
+              <GoogleAuthSection
+                inviteToken={inviteToken}
+                onError={setError}
+                variant="compact-grid"
+              />
             </div>
 
             <Link
               to="/register"
-              className="mt-2 flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700 transition"
+              className="mt-5 flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F4F5FA] hover:bg-[#ECEEF9] border border-slate-200/60 transition"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex -space-x-2 shrink-0">
-                  <span className="h-7 w-7 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                  <span className="h-7 w-7 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
                     O
                   </span>
-                  <span className="h-7 w-7 rounded-full bg-violet-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                  <span className="h-7 w-7 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
                     S
                   </span>
-                  <span className="h-7 w-7 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                  <span className="h-7 w-7 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
                     +
                   </span>
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  <div className="text-xs font-bold text-slate-900 truncate">
                     Join a thriving workspace
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
@@ -789,9 +911,9 @@ export function LoginPage() {
                   </div>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
+              <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
             </Link>
-          </Card>
+          </div>
         </section>
       </main>
     </div>
