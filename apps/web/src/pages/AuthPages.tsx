@@ -4,15 +4,9 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
-  Cloud,
   Eye,
   EyeOff,
-  Lock,
-  Mail,
-  Shield,
   ShieldCheck,
-  Zap,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
@@ -54,9 +48,15 @@ interface OAuthProvidersResponse {
 function GoogleAuthSection({
   inviteToken,
   onError,
+  renderOverlay,
 }: {
   inviteToken: string | null;
   onError: (msg: string) => void;
+  renderOverlay?: (props: {
+    onClick: () => void;
+    gsiContainerRef: React.RefObject<HTMLDivElement>;
+    gsiReady: boolean;
+  }) => React.ReactNode;
 }) {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -239,6 +239,18 @@ function GoogleAuthSection({
           ? ` (Authorized redirect URI: ${providers.google.callbackUrl})`
           : ''
       }.`
+    );
+  }
+
+  if (renderOverlay) {
+    return (
+      <>
+        {renderOverlay({
+          onClick: () => void handleGoogleContinue(),
+          gsiContainerRef,
+          gsiReady,
+        })}
+      </>
     );
   }
 
@@ -463,7 +475,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [needsMfa, setNeedsMfa] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(oauthError || '');
@@ -512,7 +524,7 @@ export function LoginPage() {
             }),
           });
           setSession(res.user, res.workspaces, res.accessToken);
-          toast('Signed in to Olly', 'success');
+          toast('Signed in to OllySpace', 'success');
           navigate('/app');
           return;
         }
@@ -529,214 +541,317 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-x-hidden bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-100/60 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30">
-      <div className="pointer-events-none fixed -top-24 -right-24 h-96 w-96 rounded-full bg-indigo-400/20 blur-3xl" />
-      <div className="pointer-events-none fixed -bottom-28 right-1/4 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
+    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-[#eef1fc] via-[#f7f7fd] to-[#dee0f9] overflow-x-auto">
+      <div
+        className="relative shrink-0 overflow-hidden select-none shadow-2xl shadow-indigo-950/10"
+        style={{
+          width: 'max(680px, min(100vw, calc(100dvh * 1024 / 682)))',
+          aspectRatio: '1024 / 682',
+          containerType: 'inline-size',
+        }}
+      >
+        <img
+          src={appPath('/ollyspace-login-page.jpg')}
+          alt="OllySpace Sign In"
+          draggable={false}
+          className="block w-full h-full object-fill pointer-events-none"
+        />
 
-      <AuthTopNav mode="login" />
+        <span className="sr-only">Welcome Back!</span>
 
-      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Left Hero Showcase */}
-        <section className="hidden lg:flex lg:col-span-7 flex-col gap-5">
-          <div className="space-y-2.5">
-            <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
-              Work Together.
-              <br />
-              <span className="text-indigo-600 dark:text-indigo-400">Achieve </span>
-              <span className="relative inline-block text-pink-600 dark:text-pink-400">
-                More.
-                <svg
-                  viewBox="0 0 140 14"
-                  className="absolute -bottom-1.5 left-0 w-full h-3 text-pink-500"
-                  fill="none"
-                  aria-hidden="true"
-                >
+        {/* Top navigation hotspots aligned to the image header */}
+        <Link
+          to="/"
+          aria-label="OllySpace Home"
+          className="absolute left-[3.3%] top-[2.3%] w-[16.5%] h-[6.5%] rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">OllySpace</span>
+        </Link>
+        <Link
+          to="/"
+          className="absolute left-[22.1%] top-[3.2%] w-[5.5%] h-[5.2%] rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">Workspace</span>
+        </Link>
+        <Link
+          to="/features"
+          className="absolute left-[28.3%] top-[3.2%] w-[4.9%] h-[5.2%] rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">Features</span>
+        </Link>
+        <Link
+          to="/features#solutions"
+          className="absolute left-[34.0%] top-[3.2%] w-[5.1%] h-[5.2%] rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">Solutions</span>
+        </Link>
+        <Link
+          to="/about"
+          className="absolute left-[39.8%] top-[3.2%] w-[6.5%] h-[5.2%] rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">Resources</span>
+        </Link>
+        <Link
+          to="/register"
+          className="absolute left-[90.8%] top-[3.2%] w-[6.6%] h-[5.2%] rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        >
+          <span className="sr-only">Sign up</span>
+        </Link>
+
+        {/* Live Email, Password, Remember Me, Forgot Password, and Sign In form */}
+        <form onSubmit={handleSubmit} className="contents">
+          <input
+            id="login-email"
+            type="email"
+            aria-label="Email address"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email address"
+            style={{
+              left: '71.875%',
+              top: '36.80%',
+              width: '22.95%',
+              height: '4.69%',
+              fontSize: '1.22cqw',
+              backgroundColor: '#fdfdfb',
+            }}
+            className="absolute px-[0.45cqw] rounded-r-md text-slate-700 placeholder:text-[#7c7c88] border-0 outline-none focus:ring-0"
+          />
+
+          <input
+            id="login-password"
+            type={showPw ? 'text' : 'password'}
+            aria-label="Password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            style={{
+              left: '71.875%',
+              top: '44.57%',
+              width: '20.12%',
+              height: '4.84%',
+              fontSize: '1.22cqw',
+              backgroundColor: '#ffffff',
+            }}
+            className="absolute px-[0.45cqw] text-slate-700 placeholder:text-[#7c7c88] border-0 outline-none focus:ring-0"
+          />
+
+          <button
+            type="button"
+            aria-label="Toggle password visibility"
+            onClick={() => setShowPw(!showPw)}
+            style={{
+              left: '92.19%',
+              top: '44.72%',
+              width: '2.73%',
+              height: '4.55%',
+            }}
+            className="absolute flex items-center justify-center rounded-r-md cursor-pointer focus:outline-none"
+          >
+            {showPw && (
+              <span className="w-full h-full flex items-center justify-center bg-white rounded-r-md text-slate-500">
+                <Eye style={{ width: '1.35cqw', height: '1.35cqw' }} />
+              </span>
+            )}
+          </button>
+
+          <label
+            style={{
+              left: '67.87%',
+              top: '51.32%',
+              width: '8.10%',
+              height: '3.37%',
+            }}
+            className="absolute cursor-pointer flex items-center"
+          >
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              aria-label="Remember me"
+              className="sr-only"
+            />
+            {rememberMe && (
+              <span
+                style={{ width: '1.32cqw', height: '1.32cqw', marginLeft: '0.12cqw' }}
+                className="rounded-[0.25cqw] bg-indigo-600 text-white flex items-center justify-center shadow-sm"
+              >
+                <svg viewBox="0 0 12 12" fill="none" className="w-[75%] h-[75%]" aria-hidden="true">
                   <path
-                    d="M3 10C38 3 98 2 137 8"
+                    d="M2.5 6.2L5 8.7L9.5 3.5"
                     stroke="currentColor"
-                    strokeWidth="4"
+                    strokeWidth="2"
                     strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </span>
-            </h1>
-            <p className="text-base font-medium text-slate-600 dark:text-slate-300 max-w-md">
-              Bring your team together with a powerful workspace.
-            </p>
-          </div>
-
-          {/* Exact team photo rendered at its natural 3:2 aspect ratio — zero zoom/crop distortion */}
-          <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white">
-            <img
-              src={appPath('/ollyspace-login-hero.jpg')}
-              alt="Team collaborating inside OllySpace"
-              className="w-full h-auto block select-none"
-            />
-          </div>
-
-          {/* Bottom Trust Pills */}
-          <div className="self-start bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-lg shadow-indigo-950/10 border border-slate-200/70 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center gap-5 text-xs font-semibold text-slate-700 dark:text-slate-200">
-            <span className="inline-flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-600 flex items-center justify-center">
-                <Shield className="h-3.5 w-3.5" />
-              </span>
-              Secure &amp; Reliable
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-violet-50 dark:bg-violet-950 text-violet-600 flex items-center justify-center">
-                <Zap className="h-3.5 w-3.5" />
-              </span>
-              Real-time Collaboration
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-6 w-6 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center">
-                <Cloud className="h-3.5 w-3.5" />
-              </span>
-              Anytime, Anywhere
-            </span>
-          </div>
-        </section>
-
-        {/* Right Sign-In Card */}
-        <section className="lg:col-span-5 w-full max-w-md mx-auto self-center">
-          <Card className="rounded-3xl p-7 sm:p-8 shadow-2xl shadow-indigo-950/10 border border-white/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900">
-            <div className="text-center mb-6">
-              <Link to="/" className="inline-block">
-                <BrandLogo size="lg" />
-              </Link>
-              <h2 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-                Welcome Back!
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Sign in to your OllySpace workspace
-              </p>
-            </div>
-
-            {error && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
-                {error}
-              </div>
             )}
+          </label>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="login-email"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  Email address
-                </label>
-                <div className="relative">
-                  <Mail className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com or you@gmail.com"
-                    className="w-full h-10 pl-10 pr-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
-                  />
-                </div>
-              </div>
+          <Link
+            to="/forgot-password"
+            aria-label="Forgot password?"
+            style={{
+              left: '86.90%',
+              top: '51.32%',
+              width: '8.80%',
+              height: '3.37%',
+            }}
+            className="absolute rounded focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+          />
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
-                  <input
-                    id="login-password"
-                    type={showPw ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full h-10 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Toggle password visibility"
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute right-3 top-3 text-slate-400 hover:text-slate-600"
-                  >
-                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {needsMfa && (
-                <Input
-                  label="MFA Code"
-                  required
-                  value={mfaCode}
-                  onChange={(e) => setMfaCode(e.target.value)}
-                  placeholder="6-digit code"
-                />
-              )}
-
-              <div className="flex items-center justify-between text-xs">
-                <label className="inline-flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-brand-600"
-                  />
-                  Remember me
-                </label>
-                <Link to="/forgot-password" className="text-brand-600 hover:underline font-medium">
-                  Forgot password?
-                </Link>
-              </div>
-
-              <Button
-                type="submit"
-                loading={loading}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-indigo-600 via-brand-600 to-violet-600 hover:opacity-95 text-white font-semibold shadow-md shadow-indigo-500/25"
+          <button
+            type="submit"
+            disabled={loading}
+            aria-label="Sign In"
+            style={{
+              left: '67.97%',
+              top: '56.60%',
+              width: '27.34%',
+              height: '5.57%',
+            }}
+            className="absolute rounded-[0.8cqw] cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:cursor-wait"
+          >
+            {loading && (
+              <span
+                style={{ fontSize: '1.15cqw' }}
+                className="w-full h-full rounded-[0.8cqw] bg-[#5014fc]/95 text-white font-semibold flex items-center justify-center gap-1.5"
               >
-                Sign In <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
+                Signing in...
+              </span>
+            )}
+          </button>
 
-            <div className="mt-5">
-              <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
-            </div>
-
-            <Link
-              to="/register"
-              className="mt-2 flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50/70 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700 transition"
+          {needsMfa && (
+            <div
+              style={{
+                left: '67.97%',
+                top: '44.0%',
+                width: '27.34%',
+                padding: '0.9cqw',
+              }}
+              className="absolute z-20 rounded-xl bg-white shadow-xl border border-indigo-200"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="flex -space-x-2 shrink-0">
-                  <span className="h-7 w-7 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                    O
-                  </span>
-                  <span className="h-7 w-7 rounded-full bg-violet-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                    S
-                  </span>
-                  <span className="h-7 w-7 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
-                    +
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                    Join a thriving workspace
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">
-                    Connect, collaborate and grow together.
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 shrink-0" />
-            </Link>
-          </Card>
-        </section>
-      </main>
+              <label
+                htmlFor="login-mfa"
+                style={{ fontSize: '1.0cqw' }}
+                className="block font-semibold text-slate-700 mb-1"
+              >
+                MFA Verification Code
+              </label>
+              <input
+                id="login-mfa"
+                type="text"
+                required
+                value={mfaCode}
+                onChange={(e) => setMfaCode(e.target.value)}
+                placeholder="6-digit code"
+                style={{ fontSize: '1.15cqw', padding: '0.5cqw 0.7cqw' }}
+                className="w-full rounded-lg border border-slate-300 text-slate-900 outline-none focus:border-indigo-500"
+              />
+            </div>
+          )}
+        </form>
+
+        {/* OAuth hotspot overlays */}
+        <GoogleAuthSection
+          inviteToken={inviteToken}
+          onError={setError}
+          renderOverlay={({ onClick, gsiContainerRef, gsiReady }) => (
+            <div
+              style={{
+                left: '70.70%',
+                top: '69.94%',
+                width: '6.64%',
+                height: '3.81%',
+              }}
+              className="absolute rounded-lg overflow-hidden"
+            >
+              <button
+                type="button"
+                aria-label="Continue with Google"
+                onClick={onClick}
+                className="w-full h-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+              <div
+                ref={gsiContainerRef}
+                className={
+                  gsiReady
+                    ? 'absolute inset-0 opacity-[0.001] overflow-hidden cursor-pointer'
+                    : 'hidden'
+                }
+              />
+            </div>
+          )}
+        />
+
+        <button
+          type="button"
+          aria-label="GitHub Sign In"
+          onClick={() => toast('Please sign in with Google or your email and password.', 'info')}
+          style={{
+            left: '78.32%',
+            top: '69.94%',
+            width: '6.74%',
+            height: '3.81%',
+          }}
+          className="absolute rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        />
+        <button
+          type="button"
+          aria-label="Microsoft Sign In"
+          onClick={() => toast('Please sign in with Google or your email and password.', 'info')}
+          style={{
+            left: '86.04%',
+            top: '69.94%',
+            width: '6.64%',
+            height: '3.81%',
+          }}
+          className="absolute rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        />
+
+        {/* Join a thriving workspace CTA */}
+        <Link
+          to="/register"
+          aria-label="Join a thriving workspace"
+          style={{
+            left: '67.97%',
+            top: '78.00%',
+            width: '27.34%',
+            height: '8.95%',
+          }}
+          className="absolute rounded-[1.1cqw] focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+        />
+
+        {error && (
+          <div
+            role="alert"
+            style={{
+              left: '67.97%',
+              top: '31.5%',
+              width: '27.34%',
+              fontSize: '1.02cqw',
+              padding: '0.55cqw 0.75cqw',
+            }}
+            className="absolute z-30 flex items-center justify-between gap-2 rounded-lg bg-rose-50/95 border border-rose-200 text-rose-700 shadow-md"
+          >
+            <span className="truncate">{error}</span>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="font-bold text-rose-500 hover:text-rose-700 shrink-0 cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
