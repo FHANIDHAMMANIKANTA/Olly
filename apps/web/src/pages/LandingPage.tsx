@@ -33,7 +33,7 @@ const PREVIEW_TABS = [
   {
     id: 'tasks',
     label: 'Projects & Kanban',
-    title: 'Olly 1.0 Launch — Sprint Board',
+    title: 'OllySpace 1.0 Launch — Sprint Board',
     items: [
       { sender: 'In Progress', time: 'High', text: 'Configure TURN/STUN WebRTC relay for production' },
       { sender: 'In Review', time: 'Medium', text: 'Audit WCAG 2.2 AA contrast across workspace views' },
@@ -43,9 +43,9 @@ const PREVIEW_TABS = [
   {
     id: 'ai',
     label: 'AI Assistant',
-    title: 'Olly AI — Channel Digest',
+    title: 'OllySpace AI — Channel Digest',
     items: [
-      { sender: 'Olly AI', time: 'Summary', text: '3 key decisions made in #engineering; 2 action items extracted.' },
+      { sender: 'OllySpace AI', time: 'Summary', text: '3 key decisions made in #engineering; 2 action items extracted.' },
       { sender: 'Action Item', time: 'Auto', text: 'Verify Redis Socket.IO adapter before Friday release.' },
     ],
   },
@@ -53,20 +53,20 @@ const PREVIEW_TABS = [
 
 const FAQS = [
   {
-    q: 'How does Olly isolate data between companies?',
+    q: 'How does OllySpace isolate data between companies?',
     a: 'Every workspace is strictly tenant-isolated at the database, REST API, WebSocket room, and file-storage layers with RBAC permission verification on every request.',
   },
   {
     q: 'Are audio/video Huddles real peer-to-peer calls?',
-    a: 'Yes. Olly uses WebRTC with authenticated Socket.IO signaling and configurable STUN/TURN servers for real-time audio, video, and screen sharing.',
+    a: 'Yes. OllySpace uses WebRTC with authenticated Socket.IO signaling and configurable STUN/TURN servers for real-time audio, video, and screen sharing.',
   },
   {
-    q: 'Can we self-host Olly with Docker?',
-    a: 'Yes. Olly includes Dockerfiles, Docker Compose (PostgreSQL, Redis, API, Web, Nginx), and GitHub Actions CI/CD workflows.',
+    q: 'Can we self-host OllySpace with Docker?',
+    a: 'Yes. OllySpace includes Dockerfiles, Docker Compose (PostgreSQL, Redis, API, Web, Nginx), and GitHub Actions CI/CD workflows.',
   },
   {
-    q: 'Does Olly support workflow automation without external tools?',
-    a: 'Yes. Olly includes a built-in trigger-condition-action workflow engine with loop protection, execution logs, and signed outbound webhooks.',
+    q: 'Does OllySpace support workflow automation without external tools?',
+    a: 'Yes. OllySpace includes a built-in trigger-condition-action workflow engine with loop protection, execution logs, and signed outbound webhooks.',
   },
 ];
 
@@ -115,7 +115,7 @@ export function LandingPage() {
                 <span className="h-3 w-3 rounded-full bg-rose-500" />
                 <span className="h-3 w-3 rounded-full bg-amber-500" />
                 <span className="h-3 w-3 rounded-full bg-emerald-500" />
-                <span className="ml-2 text-slate-400">Acme Corp — Olly Workspace</span>
+                <span className="ml-2 text-slate-400">Acme Corp — OllySpace Workspace</span>
               </div>
               <div className="flex gap-1.5">
                 {PREVIEW_TABS.map((tab) => (
@@ -248,11 +248,11 @@ export function LandingPage() {
           <div className="grid md:grid-cols-3 gap-6">
             {[
               {
-                quote: 'Moving our engineering channels, sprint boards, and huddles into Olly cut context switching in half.',
+                quote: 'Moving our engineering channels, sprint boards, and huddles into OllySpace cut context switching in half.',
                 author: 'Elena Rostova, CTO at Meridian',
               },
               {
-                quote: 'Granular workspace isolation and audit logs let our compliance team approve Olly in days.',
+                quote: 'Granular workspace isolation and audit logs let our compliance team approve OllySpace in days.',
                 author: 'Marcus Vance, Head of IT at Northstar',
               },
               {

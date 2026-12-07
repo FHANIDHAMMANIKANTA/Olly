@@ -15,7 +15,7 @@ export function FeaturesPage() {
             Built for high-trust collaboration
           </h1>
           <p className="mt-4 text-slate-600 dark:text-slate-400">
-            Explore Olly’s unified communication, project management, AI, and enterprise security capabilities.
+            Explore OllySpace’s unified communication, project management, AI, and enterprise security capabilities.
           </p>
         </div>
 
@@ -156,16 +156,16 @@ export function AboutPage() {
     <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950">
       <PublicNavbar />
       <main className="flex-1 max-w-4xl mx-auto px-4 py-16 space-y-8">
-        <h1 className="text-4xl font-bold text-slate-900 dark:text-white">About Olly</h1>
+        <h1 className="text-4xl font-bold text-slate-900 dark:text-white">About OllySpace</h1>
         <p className="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-          Olly was built to give engineering, product, HR, and operations teams a fast, secure, and unified digital headquarters.
+          OllySpace was built to give engineering, product, HR, and operations teams a fast, secure, and unified digital headquarters.
         </p>
         <Card className="p-6 space-y-3" >
           <div className="flex items-center gap-2 text-brand-600 font-semibold">
             <Shield className="h-5 w-5" /> Security & Privacy First
           </div>
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            Every workspace in Olly is strictly isolated with role-based permissions, hashed credentials, session management, and comprehensive audit logging.
+            Every workspace in OllySpace is strictly isolated with role-based permissions, hashed credentials, session management, and comprehensive audit logging.
           </p>
         </Card>
         <div id="careers" className="pt-4">
@@ -240,8 +240,8 @@ export function LegalPage({ type }: { type: 'privacy' | 'terms' }) {
         <p>Last updated: {new Date().toISOString().slice(0, 10)}</p>
         <p>
           {type === 'privacy'
-            ? 'Olly protects customer workspace data with tenant isolation, TLS transport encryption, hashed passwords, and administrator-controlled retention and export policies. Customer data is never shared across workspaces.'
-            : 'By creating an Olly workspace, you agree to maintain accurate account security, respect workspace permissions, and abide by applicable data protection laws.'}
+            ? 'OllySpace protects customer workspace data with tenant isolation, TLS transport encryption, hashed passwords, and administrator-controlled retention and export policies. Customer data is never shared across workspaces.'
+            : 'By creating an OllySpace workspace, you agree to maintain accurate account security, respect workspace permissions, and abide by applicable data protection laws.'}
         </p>
       </main>
       <PublicFooter />

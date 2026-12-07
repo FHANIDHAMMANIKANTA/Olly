@@ -63,9 +63,9 @@ export async function createNotification(params: {
           : '';
         await sendTransactionalEmail({
           to: user.email,
-          subject: `[Olly] ${params.title}`,
-          text: `${params.body}${fullLink ? `\nOpen in Olly: ${fullLink}` : ''}`,
-          html: `<p><strong>${params.title}</strong></p><p>${params.body}</p>${fullLink ? `<p><a href="${fullLink}">Open in Olly</a></p>` : ''}`,
+          subject: `[OllySpace] ${params.title}`,
+          text: `${params.body}${fullLink ? `\nOpen in OllySpace: ${fullLink}` : ''}`,
+          html: `<p><strong>${params.title}</strong></p><p>${params.body}</p>${fullLink ? `<p><a href="${fullLink}">Open in OllySpace</a></p>` : ''}`,
         });
       }
     }

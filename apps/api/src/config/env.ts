@@ -9,7 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: Number(process.env.PORT || 4000),
-  APP_NAME: process.env.APP_NAME || 'Olly',
+  APP_NAME: process.env.APP_NAME || 'OllySpace',
   APP_URL: process.env.APP_URL || 'http://localhost:5173',
   API_URL:
     process.env.API_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:4000',

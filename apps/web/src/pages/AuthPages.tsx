@@ -422,7 +422,7 @@ export function LoginPage() {
         }).catch(() => {});
         await useAuthStore.getState().loadMe();
       }
-      toast('Signed in to Olly', 'success');
+      toast('Signed in to OllySpace', 'success');
       navigate('/app');
     } catch (err: unknown) {
       const apiErr = err as { code?: string; status?: number; message?: string };
@@ -466,7 +466,7 @@ export function LoginPage() {
           <Link to="/" className="inline-block">
             <BrandLogo size="lg" />
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Sign in to Olly</h1>
+          <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Sign in to OllySpace</h1>
           <p className="mt-1 text-sm text-slate-500">Enter your work email and password</p>
         </div>
 
@@ -537,7 +537,7 @@ export function LoginPage() {
         </form>
 
         <p className="mt-5 text-center text-xs text-slate-500">
-          New to Olly?{' '}
+          New to OllySpace?{' '}
           <Link to="/register" className="text-brand-600 font-semibold hover:underline">
             Create a workspace
           </Link>
@@ -612,7 +612,7 @@ export function RegisterPage() {
             <BrandLogo size="lg" />
           </Link>
           <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-            Create your Olly workspace
+            Create your OllySpace workspace
           </h1>
           <p className="mt-1 text-sm text-slate-500">Free for teams up to 15 members</p>
         </div>
@@ -773,7 +773,7 @@ export function VerifyEmailPage() {
         body: JSON.stringify({ email, code }),
       });
       await useAuthStore.getState().loadMe().catch(() => {});
-      toast('Email verified! Welcome to Olly.', 'success');
+      toast('Email verified! Welcome to OllySpace.', 'success');
       navigate('/app');
     } catch (err: unknown) {
       toast((err as { message?: string }).message || 'Verification failed', 'error');
@@ -803,9 +803,12 @@ export function VerifyEmailPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
       <Card className="w-full max-w-md p-7 space-y-5">
-        <div className="text-center">
-          <ShieldCheck className="h-10 w-10 text-brand-600 mx-auto" />
-          <h1 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">Verify your email</h1>
+        <div className="text-center space-y-2">
+          <Link to="/" className="inline-block">
+            <BrandLogo size="md" />
+          </Link>
+          <ShieldCheck className="h-8 w-8 text-brand-600 mx-auto" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Verify your email</h1>
           <p className="mt-1 text-xs text-slate-500">Enter the 6-digit OTP sent to your work email.</p>
         </div>
         {devCode && (
@@ -882,9 +885,12 @@ export function ForgotPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
       <Card className="w-full max-w-md p-7 space-y-5">
-        <div className="text-center">
-          <CheckCircle2 className="h-9 w-9 text-brand-600 mx-auto" />
-          <h1 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">Reset password</h1>
+        <div className="text-center space-y-2">
+          <Link to="/" className="inline-block">
+            <BrandLogo size="md" />
+          </Link>
+          <CheckCircle2 className="h-8 w-8 text-brand-600 mx-auto" />
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Reset password</h1>
         </div>
         {devCode && (
           <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-950/40 text-xs text-brand-700 dark:text-brand-300">

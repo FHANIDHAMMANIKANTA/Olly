@@ -104,9 +104,9 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
 
     const emailResult = await sendTransactionalEmail({
       to: user.email,
-      subject: 'Verify your Olly account',
-      text: `Your Olly verification code is: ${otp}. It expires in 15 minutes.`,
-      html: `<p>Welcome to <strong>Olly</strong>!</p><p>Your verification code is: <strong>${otp}</strong></p>`,
+      subject: 'Verify your OllySpace account',
+      text: `Your OllySpace verification code is: ${otp}. It expires in 15 minutes.`,
+      html: `<p>Welcome to <strong>OllySpace</strong>!</p><p>Your verification code is: <strong>${otp}</strong></p>`,
       devCode: otp,
     });
 
@@ -249,7 +249,7 @@ authRouter.post('/resend-otp', authLimiter, async (req, res, next) => {
 
     const emailResult = await sendTransactionalEmail({
       to: user.email,
-      subject: 'Your new Olly verification code',
+      subject: 'Your new OllySpace verification code',
       text: `Your verification code is: ${otp}`,
       html: `<p>Your verification code is: <strong>${otp}</strong></p>`,
       devCode: otp,

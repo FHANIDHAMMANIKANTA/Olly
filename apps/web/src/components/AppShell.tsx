@@ -688,7 +688,7 @@ export function AppShell() {
             <input
               value={searchBar}
               onChange={(e) => setSearchBar(e.target.value)}
-              placeholder={`Search ${activeWorkspace?.name || 'Olly'} (Ctrl+K quick switch)`}
+              placeholder={`Search ${activeWorkspace?.name || 'OllySpace'} (Ctrl+K quick switch)`}
               className="w-full h-8 pl-8 pr-16 rounded-lg bg-slate-800/90 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:border-brand-500 outline-none"
             />
             <button
@@ -717,7 +717,7 @@ export function AppShell() {
 
           <button
             onClick={() => setShowAiDrawer(true)}
-            title="Olly AI Assistant"
+            title="OllySpace AI Assistant"
             className="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs font-medium transition"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -953,8 +953,8 @@ export function AppShell() {
                 className="mt-1"
                 onClick={() => {
                   const text = addedTeammateInfo.inviteToken
-                    ? `Join our Olly workspace: ${appUrl(`/register?invite=${addedTeammateInfo.inviteToken}`)}`
-                    : `You were added to ${activeWorkspace?.name || 'Olly'}. Sign in at ${appUrl('/login')} with ${addedTeammateInfo.email}${
+                    ? `Join our OllySpace workspace: ${appUrl(`/register?invite=${addedTeammateInfo.inviteToken}`)}`
+                    : `You were added to ${activeWorkspace?.name || 'OllySpace'}. Sign in at ${appUrl('/login')} with ${addedTeammateInfo.email}${
                         addedTeammateInfo.starterPassword
                           ? ` (password: ${addedTeammateInfo.starterPassword}) or Continue with Google.`
                           : ' or Continue with Google.'
@@ -1303,7 +1303,7 @@ export function AppShell() {
         </div>
       </Modal>
 
-      <Modal open={showAiDrawer} onClose={() => setShowAiDrawer(false)} title="Olly AI Assistant" maxWidth="max-w-xl">
+      <Modal open={showAiDrawer} onClose={() => setShowAiDrawer(false)} title="OllySpace AI Assistant" maxWidth="max-w-xl">
         <form onSubmit={runAiAssist} className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {[
@@ -1332,7 +1332,7 @@ export function AppShell() {
             placeholder="Ask a question or provide context..."
           />
           <Button type="submit" loading={aiLoading} className="w-full">
-            <Sparkles className="h-4 w-4" /> Run Olly AI
+            <Sparkles className="h-4 w-4" /> Run OllySpace AI
           </Button>
           {aiResponse && (
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">

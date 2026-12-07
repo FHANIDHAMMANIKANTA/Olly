@@ -16,7 +16,7 @@ const smtpPass =
 
 const smtpFrom =
   env.SMTP_FROM === 'noreply@olly.app' && env.SMTP_USER.includes('@')
-    ? `Olly <${env.SMTP_USER}>`
+    ? `OllySpace <${env.SMTP_USER}>`
     : env.SMTP_FROM;
 
 const transportOptions: SMTPTransport.Options | null =

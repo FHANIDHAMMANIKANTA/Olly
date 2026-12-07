@@ -254,14 +254,14 @@ workspacesRouter.post(
         where: { id: req.workspace!.id },
         select: { name: true },
       });
-      const wsName = ws?.name || 'Olly';
+      const wsName = ws?.name || 'OllySpace';
       const appBase = env.APP_URL.replace(/\/$/, '');
       const inviteLink = `${appBase}/register?invite=${token}`;
       const emailResult = await sendTransactionalEmail({
         to: email,
-        subject: `You have been invited to join ${wsName} on Olly`,
-        text: `You have been invited to join ${wsName} on Olly. Accept here: ${inviteLink} (Invite token: ${token})`,
-        html: `<p>You have been invited to join <strong>${wsName}</strong> on <strong>Olly</strong>.</p><p><a href="${inviteLink}">Accept workspace invitation</a></p><p>Invite token: <code>${token}</code></p>`,
+        subject: `You have been invited to join ${wsName} on OllySpace`,
+        text: `You have been invited to join ${wsName} on OllySpace. Accept here: ${inviteLink} (Invite token: ${token})`,
+        html: `<p>You have been invited to join <strong>${wsName}</strong> on <strong>OllySpace</strong>.</p><p><a href="${inviteLink}">Accept workspace invitation</a></p><p>Invite token: <code>${token}</code></p>`,
         devCode: token,
       });
 
@@ -545,17 +545,17 @@ workspacesRouter.post(
         where: { id: req.workspace!.id },
         select: { name: true },
       });
-      const wsName = ws?.name || 'Olly';
+      const wsName = ws?.name || 'OllySpace';
       const loginUrl = `${env.APP_URL.replace(/\/$/, '')}/login`;
       const emailResult = await sendTransactionalEmail({
         to: user.email,
-        subject: `You were added to ${wsName} on Olly`,
+        subject: `You were added to ${wsName} on OllySpace`,
         text: tempPassword
-          ? `Hi ${user.fullName}, you were added to ${wsName} on Olly. Sign in at ${loginUrl} with ${user.email} and starter password ${tempPassword} (or Continue with Google).`
-          : `Hi ${user.fullName}, you were added to ${wsName} on Olly. Sign in at ${loginUrl} using your email or Continue with Google.`,
+          ? `Hi ${user.fullName}, you were added to ${wsName} on OllySpace. Sign in at ${loginUrl} with ${user.email} and starter password ${tempPassword} (or Continue with Google).`
+          : `Hi ${user.fullName}, you were added to ${wsName} on OllySpace. Sign in at ${loginUrl} using your email or Continue with Google.`,
         html: tempPassword
-          ? `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on Olly.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using:</p><ul><li>Email: <code>${user.email}</code></li><li>Starter password: <code>${tempPassword}</code></li></ul><p>Or click <strong>Continue with Google</strong> with this Gmail address.</p>`
-          : `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on Olly.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using your email or <strong>Continue with Google</strong>.</p>`,
+          ? `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on OllySpace.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using:</p><ul><li>Email: <code>${user.email}</code></li><li>Starter password: <code>${tempPassword}</code></li></ul><p>Or click <strong>Continue with Google</strong> with this Gmail address.</p>`
+          : `<p>Hi <strong>${user.fullName}</strong>,</p><p>You have been added to <strong>${wsName}</strong> on OllySpace.</p><p>Sign in at <a href="${loginUrl}">${loginUrl}</a> using your email or <strong>Continue with Google</strong>.</p>`,
       });
 
       sendSuccess(

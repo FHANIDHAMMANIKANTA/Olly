@@ -58,7 +58,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   if (!isInitialized || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-        Loading Olly workspace...
+        Loading OllySpace workspace...
       </div>
     );
   }

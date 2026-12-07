@@ -14,6 +14,7 @@ import {
   Download,
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useAuthStore } from '@/stores/authStore';
 import { Badge, Button, Card, Input, useToast } from '@/components/ui/Primitives';
 
@@ -34,9 +35,12 @@ export function AdminLayout() {
     <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 dark:bg-slate-950">
       <aside className="w-full md:w-64 bg-slate-950 text-slate-200 p-4 flex flex-col gap-4 shrink-0">
         <div className="flex items-center justify-between">
-          <span className="font-bold text-base text-white flex items-center gap-2">
-            <Shield className="h-5 w-5 text-brand-400" /> Olly Admin
-          </span>
+          <div className="flex items-center gap-2">
+            <BrandLogo size="sm" lightText />
+            <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-brand-600/30 text-brand-300">
+              Admin
+            </span>
+          </div>
           <Link to="/app" className="text-xs text-slate-400 hover:text-white flex items-center gap-1">
             <ArrowLeft className="h-3.5 w-3.5" /> App
           </Link>
@@ -655,7 +659,7 @@ export function AdminSecurityPage() {
           <input type="checkbox" checked={policy.requireMfa} onChange={(e) => setPolicy({ ...policy, requireMfa: e.target.checked })} />
         </label>
         <label className="flex items-center justify-between text-sm">
-          <span>Enable Olly AI Assistant for workspace</span>
+          <span>Enable OllySpace AI Assistant for workspace</span>
           <input type="checkbox" checked={policy.aiEnabled} onChange={(e) => setPolicy({ ...policy, aiEnabled: e.target.checked })} />
         </label>
         <label className="flex items-center justify-between text-sm">

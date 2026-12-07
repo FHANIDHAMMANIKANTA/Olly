@@ -67,7 +67,7 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between text-xs text-slate-500">
-        <span>© {new Date().getFullYear()} Olly Collaboration Inc. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} OllySpace. All rights reserved.</span>
         <span>Built for modern distributed teams.</span>
       </div>
     </footer>

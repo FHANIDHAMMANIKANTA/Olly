@@ -39,25 +39,25 @@ function wrap(node: React.ReactElement) {
   );
 }
 
-describe('Olly Frontend UI Smoke & Component Tests', () => {
+describe('OllySpace Frontend UI Smoke & Component Tests', () => {
   afterEach(() => {
     cleanup();
   });
 
-  it('renders LandingPage with Olly branding and switches interactive preview tabs', () => {
+  it('renders LandingPage with OllySpace branding and switches interactive preview tabs', () => {
     const { getByText, getAllByText } = render(wrap(React.createElement(LandingPage, null)));
 
-    assert.ok(getAllByText('Olly').length >= 1);
+    assert.ok(getAllByText('OllySpace').length >= 1);
     assert.ok(getByText('Everything Your Team Needs to Work Better Together.'));
     assert.ok(getByText('#engineering — Live Release Sync'));
 
     fireEvent.click(getByText('Projects & Kanban'));
-    assert.ok(getByText('Olly 1.0 Launch — Sprint Board'));
+    assert.ok(getByText('OllySpace 1.0 Launch — Sprint Board'));
   });
 
   it('renders LoginPage with email and password form fields', () => {
     const { getByText, getByLabelText } = render(wrap(React.createElement(LoginPage, null)));
-    assert.ok(getByText('Sign in to Olly'));
+    assert.ok(getByText('Sign in to OllySpace'));
     const emailInput = getByLabelText('Email address') as HTMLInputElement;
     fireEvent.change(emailInput, { target: { value: 'jordan@company.com' } });
     assert.equal(emailInput.value, 'jordan@company.com');
