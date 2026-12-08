@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeMenuButton } from '@/components/ThemeCustomizer';
 import { Button } from '@/components/ui/Primitives';
 
 export function PublicNavbar() {
@@ -17,7 +18,8 @@ export function PublicNavbar() {
           <Link to="/about" className="hover:text-brand-600 transition-colors">Resources</Link>
           <Link to="/pricing" className="hover:text-brand-600 transition-colors">Pricing</Link>
         </nav>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <ThemeMenuButton variant="nav" />
           <Link to="/login">
             <Button variant="ghost" size="sm">Sign in</Button>
           </Link>

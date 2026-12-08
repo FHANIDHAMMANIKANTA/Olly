@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Shield, Smartphone, Bell, Palette, User, LogOut } from 'lucide-react';
 import { apiRequest, appPath } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
+import { ThemeStudioPanel } from '@/components/ThemeCustomizer';
 import { Avatar, Badge, Button, Card, Input, useToast } from '@/components/ui/Primitives';
 
 export function ProfilePage() {
@@ -115,7 +116,7 @@ export function ProfilePage() {
 
 export function SettingsPage() {
   const { toast } = useToast();
-  const { theme, setTheme, compactMode, setCompactMode, user, loadMe } = useAuthStore();
+  const { compactMode, setCompactMode, user, loadMe } = useAuthStore();
   const [sessions, setSessions] = useState<Array<{ id: string; userAgent?: string; ipAddress?: string; current: boolean; lastActiveAt: string }>>([]);
   const [prefs, setPrefs] = useState({ inAppEnabled: true, browserEnabled: true, emailEnabled: true, soundEnabled: true, dndEnabled: false });
 
@@ -137,15 +138,14 @@ export function SettingsPage() {
       <h1 className="text-2xl font-bold">Personal Settings</h1>
 
       <Card className="p-6 space-y-4">
-        <h2 className="font-semibold flex items-center gap-2"><Palette className="h-4 w-4 text-brand-500" /> Appearance</h2>
-        <div className="flex flex-wrap gap-2">
-          {(['light', 'dark', 'system'] as const).map((t) => (
-            <Button key={t} size="sm" variant={theme === t ? 'primary' : 'outline'} onClick={() => setTheme(t)}>
-              {t.charAt(0).toUpperCase() + t.slice(1)}
-            </Button>
-          ))}
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold flex items-center gap-2">
+            <Palette className="h-4 w-4 text-brand-500" /> Appearance &amp; Color Theme
+          </h2>
+          <Badge variant="brand">Live Preview</Badge>
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <ThemeStudioPanel />
+        <label className="flex items-center gap-2 text-sm pt-2 border-t border-slate-100 dark:border-slate-800">
           <input type="checkbox" checked={compactMode} onChange={(e) => setCompactMode(e.target.checked)} />
           Compact message density
         </label>

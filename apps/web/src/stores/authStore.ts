@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { apiRequest, setAccessToken, setActiveWorkspaceId, getActiveWorkspaceId } from '@/lib/api';
 import { connectSocket, disconnectSocket } from '@/lib/socket';
+import { applyOllyTheme, type ThemeMode } from '@/lib/theme';
 
 export interface UserProfile {
   id: string;
@@ -32,8 +33,6 @@ export interface WorkspaceSummary {
   securityPolicyJson?: string;
 }
 
-type ThemeMode = 'light' | 'dark' | 'system';
-
 interface AuthState {
   user: UserProfile | null;
   workspaces: WorkspaceSummary[];
@@ -41,8 +40,12 @@ interface AuthState {
   isLoading: boolean;
   isInitialized: boolean;
   theme: ThemeMode;
+  colorTheme: string;
+  customColorHex: string;
   compactMode: boolean;
   setTheme: (theme: ThemeMode) => void;
+  setColorTheme: (colorTheme: string) => void;
+  setCustomColorHex: (hex: string) => void;
   setCompactMode: (compact: boolean) => void;
   setSession: (user: UserProfile, workspaces: WorkspaceSummary[], accessToken: string) => void;
   selectWorkspace: (workspaceId: string) => void;
@@ -50,17 +53,18 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
-function applyTheme(theme: ThemeMode) {
-  const root = document.documentElement;
-  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
-  root.classList.toggle('dark', isDark);
-  localStorage.setItem('olly_theme', theme);
-}
-
 const initialTheme = (localStorage.getItem('olly_theme') as ThemeMode) || 'light';
+const initialColorTheme = localStorage.getItem('olly_color_theme') || 'indigo-aurora';
+const initialCustomHex = localStorage.getItem('olly_custom_hex') || '#4f46e5';
+
 if (typeof document !== 'undefined') {
-  applyTheme(initialTheme);
+  applyOllyTheme(initialTheme, initialColorTheme, initialCustomHex);
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    const state = useAuthStore.getState();
+    if (state.theme === 'system') {
+      applyOllyTheme('system', state.colorTheme, state.customColorHex);
+    }
+  });
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -70,11 +74,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   isInitialized: false,
   theme: initialTheme,
+  colorTheme: initialColorTheme,
+  customColorHex: initialCustomHex,
   compactMode: localStorage.getItem('olly_compact') === 'true',
 
   setTheme: (theme) => {
-    applyTheme(theme);
+    const { colorTheme, customColorHex } = get();
+    applyOllyTheme(theme, colorTheme, customColorHex);
     set({ theme });
+  },
+
+  setColorTheme: (colorTheme) => {
+    const { theme, customColorHex } = get();
+    applyOllyTheme(theme, colorTheme, customColorHex);
+    set({ colorTheme });
+  },
+
+  setCustomColorHex: (customColorHex) => {
+    const { theme } = get();
+    applyOllyTheme(theme, 'custom', customColorHex);
+    set({ colorTheme: 'custom', customColorHex });
   },
 
   setCompactMode: (compactMode) => {

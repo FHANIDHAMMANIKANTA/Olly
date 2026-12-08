@@ -89,4 +89,17 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     const countInput = stage3.getByLabelText('Employee count input') as HTMLInputElement;
     assert.equal(countInput.value, '10000');
   });
+
+  it('opens OllySpace Theme Studio and applies curated color theme palettes dynamically', () => {
+    const { getByRole, getByText } = render(wrap(React.createElement(LoginPage, null)));
+    fireEvent.click(getByRole('button', { name: /Customize color theme/i }));
+    assert.ok(getByText('OllySpace Theme Studio'));
+    fireEvent.click(getByRole('button', { name: /Apply Crimson Rose color theme/i }));
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-brand-600'),
+      '190 24 93'
+    );
+    fireEvent.click(getByRole('button', { name: /Dark/i }));
+    assert.ok(document.documentElement.classList.contains('dark'));
+  });
 });

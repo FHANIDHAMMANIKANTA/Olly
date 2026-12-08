@@ -5,6 +5,19 @@
 @layer base {
   :root {
     color-scheme: light;
+    --olly-brand-50: 238 242 255;
+    --olly-brand-100: 224 231 255;
+    --olly-brand-200: 199 210 254;
+    --olly-brand-300: 165 180 252;
+    --olly-brand-400: 129 140 248;
+    --olly-brand-500: 99 102 241;
+    --olly-brand-600: 79 70 229;
+    --olly-brand-700: 67 56 202;
+    --olly-brand-800: 55 48 163;
+    --olly-brand-900: 49 46 129;
+    --olly-chrome-bg: 15 23 42;
+    --olly-chrome-border: 30 41 59;
+    --olly-surface-tint: 245 247 255;
   }
   .dark {
     color-scheme: dark;

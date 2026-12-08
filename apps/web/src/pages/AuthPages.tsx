@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeMenuButton } from '@/components/ThemeCustomizer';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
 import { API_ORIGIN, apiRequest, appUrl, setAccessToken } from '@/lib/api';
 import {
@@ -571,7 +572,8 @@ export function AuthTopNav({ mode }: { mode: 'login' | 'register' }) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 text-xs sm:text-sm">
+        <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+          <ThemeMenuButton variant="nav" />
           {mode === 'login' ? (
             <>
               <span className="hidden sm:inline text-slate-600 dark:text-slate-400">

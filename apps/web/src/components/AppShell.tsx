@@ -24,8 +24,6 @@ import {
   ChevronDown,
   Menu,
   X,
-  Sun,
-  Moon,
   Sparkles,
   Keyboard,
   UserPlus,
@@ -38,6 +36,7 @@ import { apiRequest, appUrl } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
 import { BrandLogo } from '@/components/BrandLogo';
+import { ThemeMenuButton } from '@/components/ThemeCustomizer';
 import { Avatar, Badge, Button, Input, Modal, useToast } from '@/components/ui/Primitives';
 
 interface ChannelSummary {
@@ -81,8 +80,6 @@ export function AppShell() {
     workspaces,
     activeWorkspaceId,
     selectWorkspace,
-    theme,
-    setTheme,
     logout,
   } = useAuthStore();
 
@@ -408,9 +405,15 @@ export function AppShell() {
   const isAdminOrOwner = activeWorkspace?.role === 'owner' || activeWorkspace?.role === 'admin';
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-slate-950 text-slate-200 w-64 select-none">
+    <div
+      className="flex flex-col h-full text-slate-200 w-64 select-none transition-colors duration-300"
+      style={{ backgroundColor: 'rgb(var(--olly-chrome-bg))' }}
+    >
       {/* Workspace Switcher */}
-      <div className="p-3 border-b border-slate-800/80 flex items-center justify-between gap-2">
+      <div
+        className="p-3 border-b flex items-center justify-between gap-2"
+        style={{ borderColor: 'rgb(var(--olly-chrome-border))' }}
+      >
         <div className="relative flex-1 min-w-0">
           <select
             aria-label="Switch workspace"
@@ -685,7 +688,13 @@ export function AppShell() {
   return (
     <div className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Top Global Bar */}
-      <header className="h-12 shrink-0 bg-slate-900 text-white border-b border-slate-800 px-3 flex items-center justify-between gap-3">
+      <header
+        className="h-12 shrink-0 text-white border-b px-3 flex items-center justify-between gap-3 transition-colors duration-300"
+        style={{
+          backgroundColor: 'rgb(var(--olly-chrome-bg))',
+          borderColor: 'rgb(var(--olly-chrome-border))',
+        }}
+      >
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
@@ -769,14 +778,7 @@ export function AppShell() {
             )}
           </Link>
 
-          <button
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            title="Toggle theme"
-            aria-label="Toggle dark mode"
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <ThemeMenuButton variant="chrome" />
 
           <Link
             to="/app/help"
