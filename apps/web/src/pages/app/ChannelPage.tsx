@@ -234,9 +234,12 @@ export function ChannelPage() {
   return (
     <div className="flex-1 flex min-h-0 overflow-hidden">
       {/* Main Chat Column */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-white dark:bg-slate-950">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-transparent">
         {/* Channel Header */}
-        <div className="h-14 shrink-0 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div
+          className="h-14 shrink-0 px-4 border-b flex items-center justify-between gap-3"
+          style={{ borderColor: 'rgb(var(--olly-right-border))' }}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             {channel?.isPrivate ? (
               <Lock className="h-4 w-4 text-slate-500 shrink-0" />

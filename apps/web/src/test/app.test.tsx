@@ -90,16 +90,45 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.equal(countInput.value, '10000');
   });
 
-  it('opens OllySpace Theme Studio and applies curated color theme palettes dynamically', () => {
-    const { getByRole, getByText } = render(wrap(React.createElement(LoginPage, null)));
+  it('opens OllySpace Theme Studio and applies curated lite dual-color palettes and custom left/right colors', () => {
+    const { getByLabelText, getByRole, getByText } = render(
+      wrap(React.createElement(LoginPage, null))
+    );
     fireEvent.click(getByRole('button', { name: /Customize color theme/i }));
     assert.ok(getByText('OllySpace Theme Studio'));
-    fireEvent.click(getByRole('button', { name: /Apply Crimson Rose color theme/i }));
+
+    fireEvent.click(getByRole('button', { name: /Apply Rose & Petal color theme/i }));
     assert.equal(
       document.documentElement.style.getPropertyValue('--olly-brand-600'),
-      '190 24 93'
+      '219 39 119'
     );
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-left-bg'),
+      '252 231 243'
+    );
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-right-bg'),
+      '255 249 252'
+    );
+
+    fireEvent.change(getByLabelText('Custom left side color'), {
+      target: { value: '#dbeafe' },
+    });
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-left-bg'),
+      '219 234 254'
+    );
+    fireEvent.change(getByLabelText('Custom right side color'), {
+      target: { value: '#fef3c7' },
+    });
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-right-bg'),
+      '254 243 199'
+    );
+
     fireEvent.click(getByRole('button', { name: /Dark/i }));
     assert.ok(document.documentElement.classList.contains('dark'));
+    fireEvent.click(getByRole('button', { name: /Device/i }));
+    assert.ok(!document.documentElement.classList.contains('dark'));
   });
 });

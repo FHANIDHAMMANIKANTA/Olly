@@ -34,6 +34,7 @@ import {
 import { CHANNEL_TYPES, SOCKET_EVENTS } from '@olly/shared';
 import { apiRequest, appUrl } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
+import { computeEffectiveLeftRgb } from '@/lib/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeMenuButton } from '@/components/ThemeCustomizer';
@@ -81,7 +82,18 @@ export function AppShell() {
     activeWorkspaceId,
     selectWorkspace,
     logout,
+    theme,
+    colorTheme,
+    customLeftHex,
+    customRightHex,
   } = useAuthStore();
+
+  const { isDark: leftIsDark } = computeEffectiveLeftRgb(
+    theme,
+    colorTheme,
+    customLeftHex,
+    customRightHex
+  );
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -406,13 +418,17 @@ export function AppShell() {
 
   const sidebarContent = (
     <div
-      className="flex flex-col h-full text-slate-200 w-64 select-none transition-colors duration-300"
-      style={{ backgroundColor: 'rgb(var(--olly-chrome-bg))' }}
+      className="flex flex-col h-full w-64 select-none transition-colors duration-300 border-r"
+      style={{
+        backgroundColor: 'rgb(var(--olly-left-bg))',
+        color: 'rgb(var(--olly-left-text))',
+        borderColor: 'rgb(var(--olly-left-border))',
+      }}
     >
       {/* Workspace Switcher */}
       <div
         className="p-3 border-b flex items-center justify-between gap-2"
-        style={{ borderColor: 'rgb(var(--olly-chrome-border))' }}
+        style={{ borderColor: 'rgb(var(--olly-left-border))' }}
       >
         <div className="relative flex-1 min-w-0">
           <select
@@ -427,21 +443,29 @@ export function AppShell() {
                 selectWorkspace(e.target.value);
               }
             }}
-            className="w-full appearance-none bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg px-3 py-2 pr-7 text-sm font-semibold text-white truncate cursor-pointer outline-none"
+            style={{
+              backgroundColor: 'rgb(var(--olly-left-surface))',
+              borderColor: 'rgb(var(--olly-left-border))',
+              color: 'rgb(var(--olly-left-text))',
+            }}
+            className="w-full appearance-none border rounded-lg px-3 py-2 pr-7 text-sm font-semibold truncate cursor-pointer outline-none hover:opacity-95 transition"
           >
             {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
+              <option key={ws.id} value={ws.id} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
                 {ws.name}
               </option>
             ))}
-            <option value="__create__">+ Create new workspace</option>
-            <option value="__join__">+ Join with invite token</option>
+            <option value="__create__" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">+ Create new workspace</option>
+            <option value="__join__" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">+ Join with invite token</option>
           </select>
-          <ChevronDown className="h-4 w-4 text-slate-400 pointer-events-none absolute right-2 top-2.5" />
+          <ChevronDown
+            className="h-4 w-4 pointer-events-none absolute right-2 top-2.5"
+            style={{ color: 'rgb(var(--olly-left-muted))' }}
+          />
         </div>
         <button
           onClick={() => setMobileMenuOpen(false)}
-          className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
+          className="md:hidden p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:bg-[rgb(var(--olly-left-surface))]"
           aria-label="Close sidebar"
         >
           <X className="h-4 w-4" />
@@ -460,8 +484,8 @@ export function AppShell() {
               className={({ isActive }) =>
                 `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
                   isActive
-                    ? 'bg-brand-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]'
                 }`
               }
             >
@@ -483,8 +507,8 @@ export function AppShell() {
               className={({ isActive }) =>
                 `flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
                   isActive
-                    ? 'bg-brand-600 text-white'
-                    : 'text-amber-300 hover:bg-slate-900'
+                    ? 'bg-brand-600 text-white shadow-xs'
+                    : 'text-amber-700 dark:text-amber-300 hover:bg-[rgb(var(--olly-left-surface))]'
                 }`
               }
             >
@@ -497,14 +521,14 @@ export function AppShell() {
         {/* Channels */}
         <div>
           <div className="flex items-center justify-between px-2 mb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[rgb(var(--olly-left-muted))]">
               Channels
             </span>
             <button
               onClick={() => setShowCreateChannel(true)}
               title="Add channel"
               aria-label="Add channel"
-              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+              className="p-1 rounded hover:bg-[rgb(var(--olly-left-surface))] text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))]"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -518,18 +542,18 @@ export function AppShell() {
                 className={({ isActive }) =>
                   `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition ${
                     isActive
-                      ? 'bg-brand-600/90 text-white font-semibold'
-                      : 'text-slate-300 hover:bg-slate-900'
+                      ? 'bg-brand-600 text-white font-semibold shadow-xs'
+                      : 'text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]'
                   }`
                 }
               >
                 <span className="flex items-center gap-2 truncate">
                   {ch.isPrivate ? (
-                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <Lock className="h-3.5 w-3.5 shrink-0 opacity-70" />
                   ) : ch.type === 'announcement' ? (
-                    <Megaphone className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <Megaphone className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                   ) : (
-                    <Hash className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <Hash className="h-3.5 w-3.5 shrink-0 opacity-70" />
                   )}
                   <span className="truncate">{ch.name}</span>
                 </span>
@@ -546,14 +570,14 @@ export function AppShell() {
         {/* Direct Messages */}
         <div>
           <div className="flex items-center justify-between px-2 mb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[rgb(var(--olly-left-muted))]">
               Direct Messages
             </span>
             <button
               onClick={() => setShowCreateDmModal(true)}
               title="New direct message"
               aria-label="New direct message"
-              className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+              className="p-1 rounded hover:bg-[rgb(var(--olly-left-surface))] text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))]"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
@@ -575,8 +599,8 @@ export function AppShell() {
                   className={({ isActive }) =>
                     `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition ${
                       isActive
-                        ? 'bg-brand-600/90 text-white font-semibold'
-                        : 'text-slate-300 hover:bg-slate-900'
+                        ? 'bg-brand-600 text-white font-semibold shadow-xs'
+                        : 'text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]'
                     }`
                   }
                 >
@@ -598,7 +622,7 @@ export function AppShell() {
               setAddedTeammateInfo(null);
               setShowInviteModal(true);
             }}
-            className="mt-3 w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-brand-300 hover:bg-slate-900 transition"
+            className="mt-3 w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-brand-700 dark:text-brand-300 hover:bg-[rgb(var(--olly-left-surface))] transition"
           >
             <UserPlus className="h-3.5 w-3.5" />
             <span>Add teammates</span>
@@ -608,7 +632,7 @@ export function AppShell() {
         {/* User Groups (@mentions) */}
         <div>
           <div className="flex items-center justify-between px-2 mb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[rgb(var(--olly-left-muted))]">
               User Groups (@)
             </span>
             {isAdminOrOwner && (
@@ -622,14 +646,14 @@ export function AppShell() {
                 }}
                 title="Create user group"
                 aria-label="Create user group"
-                className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1 rounded hover:bg-[rgb(var(--olly-left-surface))] text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))]"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
           {userGroups.length === 0 ? (
-            <p className="px-2.5 text-[11px] text-slate-500">
+            <p className="px-2.5 text-[11px] text-[rgb(var(--olly-left-muted))]">
               No @mention groups yet
             </p>
           ) : (
@@ -638,10 +662,10 @@ export function AppShell() {
                 <button
                   key={g.id}
                   onClick={() => setActiveGroupModal(g)}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:bg-slate-900 transition text-left"
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))] transition text-left"
                 >
                   <span className="truncate font-medium">@{g.handle}</span>
-                  <span className="text-[10px] text-slate-400">{g.members.length}</span>
+                  <span className="text-[10px] text-[rgb(var(--olly-left-muted))]">{g.members.length}</span>
                 </button>
               ))}
             </div>
@@ -650,7 +674,10 @@ export function AppShell() {
       </div>
 
       {/* Bottom User & Quick Settings */}
-      <div className="p-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+      <div
+        className="p-3 border-t flex items-center justify-between gap-2"
+        style={{ borderColor: 'rgb(var(--olly-left-border))' }}
+      >
         <Link to="/app/profile" className="flex items-center gap-2 min-w-0">
           <Avatar
             name={user?.fullName || 'User'}
@@ -659,14 +686,14 @@ export function AppShell() {
             presence={user?.presence?.status || 'active'}
           />
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-white truncate">{user?.fullName}</div>
-            <div className="text-[10px] text-slate-400 truncate">
+            <div className="text-xs font-semibold truncate text-[rgb(var(--olly-left-text))]">{user?.fullName}</div>
+            <div className="text-[10px] truncate text-[rgb(var(--olly-left-muted))]">
               {user?.statuses?.[0]?.text || user?.presence?.status || 'Active'}
             </div>
           </div>
         </Link>
         <div className="flex items-center gap-1">
-          <Link to="/app/settings" title="Settings" className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+          <Link to="/app/settings" title="Settings" className="p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]">
             <Settings className="h-4 w-4" />
           </Link>
           <button
@@ -676,7 +703,7 @@ export function AppShell() {
             }}
             title="Sign out"
             aria-label="Sign out"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-rose-500 hover:bg-[rgb(var(--olly-left-surface))]"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -689,10 +716,11 @@ export function AppShell() {
     <div className="h-screen flex flex-col bg-slate-50 dark:bg-slate-950 overflow-hidden">
       {/* Top Global Bar */}
       <header
-        className="h-12 shrink-0 text-white border-b px-3 flex items-center justify-between gap-3 transition-colors duration-300"
+        className="h-12 shrink-0 border-b px-3 flex items-center justify-between gap-3 transition-colors duration-300"
         style={{
           backgroundColor: 'rgb(var(--olly-chrome-bg))',
           borderColor: 'rgb(var(--olly-chrome-border))',
+          color: 'rgb(var(--olly-left-text))',
         }}
       >
         <div className="flex items-center gap-2">
@@ -702,14 +730,21 @@ export function AppShell() {
               else setSidebarOpen((v) => !v);
             }}
             aria-label="Toggle navigation sidebar"
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]"
           >
             <Menu className="h-4 w-4" />
           </button>
           <Link to="/app" className="hidden sm:inline-flex items-center gap-2">
-            <BrandLogo size="sm" lightText />
+            <BrandLogo size="sm" lightText={leftIsDark} />
             {activeWorkspace && (
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-medium text-slate-300 border border-slate-700">
+              <span
+                style={{
+                  backgroundColor: 'rgb(var(--olly-left-surface))',
+                  borderColor: 'rgb(var(--olly-left-border))',
+                  color: 'rgb(var(--olly-left-text))',
+                }}
+                className="px-2 py-0.5 rounded text-[11px] font-medium border"
+              >
                 {activeWorkspace.name}
               </span>
             )}
@@ -725,17 +760,30 @@ export function AppShell() {
           className="flex-1 max-w-xl"
         >
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search
+              className="h-3.5 w-3.5 absolute left-3 top-2.5"
+              style={{ color: 'rgb(var(--olly-left-muted))' }}
+            />
             <input
               value={searchBar}
               onChange={(e) => setSearchBar(e.target.value)}
               placeholder={`Search ${activeWorkspace?.name || 'OllySpace'} (Ctrl+K quick switch)`}
-              className="w-full h-8 pl-8 pr-16 rounded-lg bg-slate-800/90 border border-slate-700 text-xs text-white placeholder:text-slate-400 focus:border-brand-500 outline-none"
+              style={{
+                backgroundColor: 'rgb(var(--olly-left-surface))',
+                borderColor: 'rgb(var(--olly-left-border))',
+                color: 'rgb(var(--olly-left-text))',
+              }}
+              className="w-full h-8 pl-8 pr-16 rounded-lg border text-xs placeholder:text-[rgb(var(--olly-left-muted))] focus:border-brand-500 outline-none"
             />
             <button
               type="button"
               onClick={() => setShowQuickSwitcher(true)}
-              className="absolute right-2 top-1.5 px-1.5 py-0.5 rounded bg-slate-700 text-[10px] text-slate-300"
+              style={{
+                backgroundColor: 'rgb(var(--olly-left-bg))',
+                color: 'rgb(var(--olly-left-muted))',
+                borderColor: 'rgb(var(--olly-left-border))',
+              }}
+              className="absolute right-2 top-1.5 px-1.5 py-0.5 rounded border text-[10px]"
             >
               ⌘K
             </button>
@@ -748,18 +796,23 @@ export function AppShell() {
             aria-label="Availability status"
             value={user?.presence?.status || 'active'}
             onChange={(e) => void updatePresence(e.target.value as 'active' | 'away' | 'dnd' | 'offline')}
-            className="hidden sm:block h-7 px-2 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-200 outline-none"
+            style={{
+              backgroundColor: 'rgb(var(--olly-left-surface))',
+              borderColor: 'rgb(var(--olly-left-border))',
+              color: 'rgb(var(--olly-left-text))',
+            }}
+            className="hidden sm:block h-7 px-2 rounded-lg border text-[11px] outline-none"
           >
-            <option value="active">🟢 Active</option>
-            <option value="away">🟡 Away</option>
-            <option value="dnd">🔴 Do Not Disturb</option>
-            <option value="offline">⚪ Offline</option>
+            <option value="active" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">🟢 Active</option>
+            <option value="away" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">🟡 Away</option>
+            <option value="dnd" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">🔴 Do Not Disturb</option>
+            <option value="offline" className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">⚪ Offline</option>
           </select>
 
           <button
             onClick={() => setShowAiDrawer(true)}
             title="OllySpace AI Assistant"
-            className="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-brand-600 hover:bg-brand-500 text-xs font-medium transition"
+            className="inline-flex items-center gap-1 px-2.5 h-7 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-medium transition"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">AI</span>
@@ -768,11 +821,11 @@ export function AppShell() {
           <Link
             to="/app/activity"
             title="Notifications"
-            className="relative p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
+            className="relative p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]"
           >
             <Bell className="h-4 w-4" />
             {unreadNotifs > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-rose-500 text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">
                 {unreadNotifs}
               </span>
             )}
@@ -784,7 +837,7 @@ export function AppShell() {
             to="/app/help"
             title="Help & Team Guide"
             aria-label="Help and team guide"
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
+            className="p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]"
           >
             <HelpCircle className="h-4 w-4" />
           </Link>
@@ -793,7 +846,7 @@ export function AppShell() {
             onClick={() => setShowShortcuts(true)}
             title="Keyboard shortcuts (?)"
             aria-label="Keyboard shortcuts"
-            className="hidden sm:inline-flex p-1.5 rounded-lg text-slate-300 hover:bg-slate-800"
+            className="hidden sm:inline-flex p-1.5 rounded-lg text-[rgb(var(--olly-left-muted))] hover:text-[rgb(var(--olly-left-text))] hover:bg-[rgb(var(--olly-left-surface))]"
           >
             <Keyboard className="h-4 w-4" />
           </button>
@@ -814,7 +867,13 @@ export function AppShell() {
         )}
 
         {/* Active View */}
-        <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden pb-14 md:pb-0">
+        <main
+          className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden pb-14 md:pb-0 transition-colors duration-300"
+          style={{
+            backgroundColor: 'rgb(var(--olly-right-bg))',
+            color: 'rgb(var(--olly-right-text))',
+          }}
+        >
           <Outlet context={{ channels, dms, members, userGroups, refreshSidebar: loadSidebarData }} />
         </main>
       </div>

@@ -41,11 +41,12 @@ interface AuthState {
   isInitialized: boolean;
   theme: ThemeMode;
   colorTheme: string;
-  customColorHex: string;
+  customLeftHex: string;
+  customRightHex: string;
   compactMode: boolean;
   setTheme: (theme: ThemeMode) => void;
   setColorTheme: (colorTheme: string) => void;
-  setCustomColorHex: (hex: string) => void;
+  setCustomColors: (leftHex: string, rightHex: string) => void;
   setCompactMode: (compact: boolean) => void;
   setSession: (user: UserProfile, workspaces: WorkspaceSummary[], accessToken: string) => void;
   selectWorkspace: (workspaceId: string) => void;
@@ -54,15 +55,21 @@ interface AuthState {
 }
 
 const initialTheme = (localStorage.getItem('olly_theme') as ThemeMode) || 'light';
-const initialColorTheme = localStorage.getItem('olly_color_theme') || 'indigo-aurora';
-const initialCustomHex = localStorage.getItem('olly_custom_hex') || '#4f46e5';
+const initialColorTheme = localStorage.getItem('olly_color_theme') || 'indigo-mist';
+const initialCustomLeftHex = localStorage.getItem('olly_custom_left_hex') || '#e0e7ff';
+const initialCustomRightHex = localStorage.getItem('olly_custom_right_hex') || '#f8faff';
 
 if (typeof document !== 'undefined') {
-  applyOllyTheme(initialTheme, initialColorTheme, initialCustomHex);
+  applyOllyTheme(initialTheme, initialColorTheme, initialCustomLeftHex, initialCustomRightHex);
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', () => {
     const state = useAuthStore.getState();
     if (state.theme === 'system') {
-      applyOllyTheme('system', state.colorTheme, state.customColorHex);
+      applyOllyTheme(
+        'system',
+        state.colorTheme,
+        state.customLeftHex,
+        state.customRightHex
+      );
     }
   });
 }
@@ -75,25 +82,26 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isInitialized: false,
   theme: initialTheme,
   colorTheme: initialColorTheme,
-  customColorHex: initialCustomHex,
+  customLeftHex: initialCustomLeftHex,
+  customRightHex: initialCustomRightHex,
   compactMode: localStorage.getItem('olly_compact') === 'true',
 
   setTheme: (theme) => {
-    const { colorTheme, customColorHex } = get();
-    applyOllyTheme(theme, colorTheme, customColorHex);
+    const { colorTheme, customLeftHex, customRightHex } = get();
+    applyOllyTheme(theme, colorTheme, customLeftHex, customRightHex);
     set({ theme });
   },
 
   setColorTheme: (colorTheme) => {
-    const { theme, customColorHex } = get();
-    applyOllyTheme(theme, colorTheme, customColorHex);
+    const { theme, customLeftHex, customRightHex } = get();
+    applyOllyTheme(theme, colorTheme, customLeftHex, customRightHex);
     set({ colorTheme });
   },
 
-  setCustomColorHex: (customColorHex) => {
+  setCustomColors: (customLeftHex, customRightHex) => {
     const { theme } = get();
-    applyOllyTheme(theme, 'custom', customColorHex);
-    set({ colorTheme: 'custom', customColorHex });
+    applyOllyTheme(theme, 'custom', customLeftHex, customRightHex);
+    set({ colorTheme: 'custom', customLeftHex, customRightHex });
   },
 
   setCompactMode: (compactMode) => {
