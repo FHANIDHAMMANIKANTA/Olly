@@ -616,8 +616,11 @@ export function LoginPage() {
   const [needsMfa, setNeedsMfa] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [showPw, setShowPw] = useState(false);
+  const [manualInviteToken, setManualInviteToken] = useState(inviteToken || '');
+  const [showInviteInput, setShowInviteInput] = useState(Boolean(inviteToken));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(oauthError || '');
+  const activeInviteToken = manualInviteToken.trim() || null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -634,15 +637,18 @@ export function LoginPage() {
         body: JSON.stringify({ email, password, rememberMe, ...(needsMfa ? { mfaCode } : {}) }),
       });
       setSession(res.user, res.workspaces, res.accessToken);
-      if (inviteToken) {
+      if (activeInviteToken) {
         await apiRequest('/workspaces/invitations/accept', {
           method: 'POST',
           workspaceId: null,
-          body: JSON.stringify({ token: inviteToken }),
+          body: JSON.stringify({ token: activeInviteToken }),
         }).catch(() => {});
         await useAuthStore.getState().loadMe();
       }
-      toast('Signed in to OllySpace', 'success');
+      toast(
+        activeInviteToken ? 'Signed in & joined invited workspace!' : 'Signed in to OllySpace',
+        'success'
+      );
       navigate('/app');
     } catch (err: unknown) {
       const apiErr = err as { code?: string; status?: number; message?: string };
@@ -659,7 +665,7 @@ export function LoginPage() {
             workspaceId: null,
             body: JSON.stringify({
               accessToken: supaLogin.data.session.access_token,
-              inviteToken,
+              inviteToken: activeInviteToken,
             }),
           });
           setSession(res.user, res.workspaces, res.accessToken);
@@ -776,6 +782,27 @@ export function LoginPage() {
             <Button type="submit" loading={loading} className="w-full h-11 rounded-xl">
               Sign In <ArrowRight className="h-4 w-4" />
             </Button>
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowInviteInput((v) => !v)}
+                className="text-xs font-medium text-slate-500 hover:text-brand-600 transition"
+              >
+                {showInviteInput ? 'Hide invite token field' : 'Have a workspace invite token? Paste it here'}
+              </button>
+              {showInviteInput && (
+                <div className="mt-2">
+                  <Input
+                    id="login-invite-token"
+                    label="Workspace Invite Token (optional)"
+                    value={manualInviteToken}
+                    onChange={(e) => setManualInviteToken(e.target.value)}
+                    placeholder="Paste invite token from email to join workspace"
+                  />
+                </div>
+              )}
+            </div>
           </form>
 
           <div className="mt-5 space-y-3">
@@ -786,12 +813,15 @@ export function LoginPage() {
               </span>
               <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
             </div>
-            <SocialAuthButtons mode="login" inviteToken={inviteToken} onError={setError} />
+            <SocialAuthButtons mode="login" inviteToken={activeInviteToken} onError={setError} />
           </div>
 
           <p className="mt-5 text-center text-xs text-slate-500">
             Don&apos;t have an account?{' '}
-            <Link to="/register" className="text-brand-600 font-semibold hover:underline">
+            <Link
+              to={activeInviteToken ? `/register?invite=${encodeURIComponent(activeInviteToken)}` : '/register'}
+              className="text-brand-600 font-semibold hover:underline"
+            >
               Sign up
             </Link>
           </p>
@@ -865,8 +895,11 @@ export function RegisterPage({ initialStep = 1 }: { initialStep?: 1 | 2 | 3 }) {
   const [inviteInput, setInviteInput] = useState('');
   const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [showPw, setShowPw] = useState(false);
+  const [manualInviteToken, setManualInviteToken] = useState(inviteToken || '');
+  const [showInviteBox, setShowInviteBox] = useState(Boolean(inviteToken));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const activeInviteToken = manualInviteToken.trim() || null;
 
   // Inline 8-character email OTP verification state
   const [otpSending, setOtpSending] = useState(false);
@@ -1070,11 +1103,11 @@ export function RegisterPage({ initialStep = 1 }: { initialStep?: 1 | 2 | 3 }) {
         }),
       });
       setSession(res.user, [{ ...res.workspace, role: 'owner' }], res.accessToken);
-      if (inviteToken) {
+      if (activeInviteToken) {
         await apiRequest('/workspaces/invitations/accept', {
           method: 'POST',
           workspaceId: null,
-          body: JSON.stringify({ token: inviteToken }),
+          body: JSON.stringify({ token: activeInviteToken }),
         }).catch(() => {});
         await useAuthStore.getState().loadMe();
       }
@@ -1317,12 +1350,55 @@ export function RegisterPage({ initialStep = 1 }: { initialStep?: 1 | 2 | 3 }) {
                   </span>
                   <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
                 </div>
-                <SocialAuthButtons mode="register" inviteToken={inviteToken} onError={setError} />
+                <SocialAuthButtons mode="register" inviteToken={activeInviteToken} onError={setError} />
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowInviteBox((v) => !v)}
+                  className="text-xs font-medium text-slate-500 hover:text-brand-600 transition"
+                >
+                  {showInviteBox
+                    ? 'Hide invite token field'
+                    : 'Invited to an existing workspace? Paste invite token'}
+                </button>
+                {showInviteBox && (
+                  <div className="rounded-xl p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                    <Input
+                      id="register-invite-token"
+                      label="Workspace Invite Token"
+                      value={manualInviteToken}
+                      onChange={(e) => setManualInviteToken(e.target.value)}
+                      placeholder="Paste invite token from your invitation email"
+                    />
+                    <p className="text-[11px] text-slate-500">
+                      Already have an account?{' '}
+                      <Link
+                        to={
+                          activeInviteToken
+                            ? `/login?invite=${encodeURIComponent(activeInviteToken)}`
+                            : '/login'
+                        }
+                        className="text-brand-600 font-semibold hover:underline"
+                      >
+                        Sign in with this invite token →
+                      </Link>
+                    </p>
+                  </div>
+                )}
               </div>
 
               <p className="text-xs text-slate-500">
                 Already have an account?{' '}
-                <Link to="/login" className="text-brand-600 font-semibold hover:underline">
+                <Link
+                  to={
+                    activeInviteToken
+                      ? `/login?invite=${encodeURIComponent(activeInviteToken)}`
+                      : '/login'
+                  }
+                  className="text-brand-600 font-semibold hover:underline"
+                >
                   Sign in
                 </Link>
               </p>

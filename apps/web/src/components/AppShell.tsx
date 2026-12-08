@@ -99,6 +99,7 @@ export function AppShell() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showCreateDmModal, setShowCreateDmModal] = useState(false);
   const [showCreateWsModal, setShowCreateWsModal] = useState(false);
+  const [showJoinWsModal, setShowJoinWsModal] = useState(false);
   const [showQuickSwitcher, setShowQuickSwitcher] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showAiDrawer, setShowAiDrawer] = useState(false);
@@ -124,6 +125,8 @@ export function AppShell() {
   const [dmSelectedUsers, setDmSelectedUsers] = useState<string[]>([]);
   const [dmGroupName, setDmGroupName] = useState('');
   const [newWsName, setNewWsName] = useState('');
+  const [joinTokenInput, setJoinTokenInput] = useState('');
+  const [joinWsLoading, setJoinWsLoading] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [searchBar, setSearchBar] = useState('');
 
@@ -327,6 +330,32 @@ export function AppShell() {
     }
   }
 
+  async function handleJoinWorkspaceByToken(e: React.FormEvent) {
+    e.preventDefault();
+    const token = joinTokenInput.trim();
+    if (!token) return;
+    setJoinWsLoading(true);
+    try {
+      const res = await apiRequest<{ workspaceId: string; joined: boolean }>(
+        '/workspaces/invitations/accept',
+        {
+          method: 'POST',
+          workspaceId: null,
+          body: JSON.stringify({ token }),
+        }
+      );
+      setShowJoinWsModal(false);
+      setJoinTokenInput('');
+      await useAuthStore.getState().loadMe();
+      if (res.workspaceId) selectWorkspace(res.workspaceId);
+      toast('Joined workspace!', 'success');
+    } catch (err: unknown) {
+      toast((err as { message?: string }).message || 'Invalid or expired invite token', 'error');
+    } finally {
+      setJoinWsLoading(false);
+    }
+  }
+
   async function runAiAssist(e: React.FormEvent) {
     e.preventDefault();
     setAiLoading(true);
@@ -389,6 +418,8 @@ export function AppShell() {
             onChange={(e) => {
               if (e.target.value === '__create__') {
                 setShowCreateWsModal(true);
+              } else if (e.target.value === '__join__') {
+                setShowJoinWsModal(true);
               } else {
                 selectWorkspace(e.target.value);
               }
@@ -401,6 +432,7 @@ export function AppShell() {
               </option>
             ))}
             <option value="__create__">+ Create new workspace</option>
+            <option value="__join__">+ Join with invite token</option>
           </select>
           <ChevronDown className="h-4 w-4 text-slate-400 pointer-events-none absolute right-2 top-2.5" />
         </div>
@@ -1235,6 +1267,24 @@ export function AppShell() {
             placeholder="e.g. Design Studio"
           />
           <Button type="submit" className="w-full">Create & Switch</Button>
+        </form>
+      </Modal>
+
+      <Modal open={showJoinWsModal} onClose={() => setShowJoinWsModal(false)} title="Join workspace with invite token">
+        <form onSubmit={handleJoinWorkspaceByToken} className="space-y-4">
+          <p className="text-xs text-slate-500">
+            Paste the Invite Token from your invitation email to join that team workspace immediately.
+          </p>
+          <Input
+            label="Invite token"
+            required
+            value={joinTokenInput}
+            onChange={(e) => setJoinTokenInput(e.target.value)}
+            placeholder="Paste invite token from email"
+          />
+          <Button type="submit" loading={joinWsLoading} className="w-full">
+            Join Workspace
+          </Button>
         </form>
       </Modal>
 

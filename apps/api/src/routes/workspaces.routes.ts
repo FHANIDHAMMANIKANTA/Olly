@@ -260,8 +260,8 @@ workspacesRouter.post(
       const emailResult = await sendTransactionalEmail({
         to: email,
         subject: `You have been invited to join ${wsName} on OllySpace`,
-        text: `You have been invited to join ${wsName} on OllySpace. Accept here: ${inviteLink} (Invite token: ${token})`,
-        html: `<p>You have been invited to join <strong>${wsName}</strong> on <strong>OllySpace</strong>.</p><p><a href="${inviteLink}">Accept workspace invitation</a></p><p>Invite token: <code>${token}</code></p>`,
+        text: `You have been invited to join ${wsName} on OllySpace. Click to join: ${inviteLink} — or paste this Invite token inside OllySpace (Sign In -> "Have a workspace invite token?", or Workspace menu -> "+ Join with invite token"): ${token}`,
+        html: `<p>You have been invited to join <strong>${wsName}</strong> on <strong>OllySpace</strong>.</p><p><a href="${inviteLink}">Accept workspace invitation</a></p><p>Or paste this Invite token inside OllySpace (<em>Sign In &rarr; Have a workspace invite token?</em> or <em>Workspace menu &rarr; + Join with invite token</em>):</p><p><code>${token}</code></p>`,
         devCode: token,
       });
 
