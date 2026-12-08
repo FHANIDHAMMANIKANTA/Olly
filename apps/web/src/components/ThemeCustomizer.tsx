@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Monitor, Moon, Palette, Pipette, RotateCcw, Sun, X } from 'lucide-react';
+import { Check, Monitor, Palette, Pipette, RotateCcw, X } from 'lucide-react';
 import {
   OLLY_COLOR_PRESETS,
   resolveDualTheme,
-  type ThemeMode,
 } from '@/lib/theme';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -74,7 +73,6 @@ function DualWorkspaceMiniTile({
 
 export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
   const {
-    theme,
     colorTheme,
     customLeftHex,
     customRightHex,
@@ -84,12 +82,6 @@ export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
   } = useAuthStore();
 
   const activePreset = resolveDualTheme(colorTheme, customLeftHex, customRightHex);
-
-  const modes: Array<{ id: ThemeMode; label: string; icon: React.ReactNode }> = [
-    { id: 'light', label: 'Light', icon: <Sun className="h-3.5 w-3.5" /> },
-    { id: 'dark', label: 'Dark', icon: <Moon className="h-3.5 w-3.5" /> },
-    { id: 'system', label: 'Device', icon: <Monitor className="h-3.5 w-3.5" /> },
-  ];
 
   return (
     <div className="space-y-4">
@@ -133,30 +125,22 @@ export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
         </div>
       )}
 
-      {/* Light / Dark / Device Segmented Control */}
+      {/* Device-Only Theme Mode */}
       <div
         role="group"
         aria-label="Theme mode"
-        className="grid grid-cols-3 gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700"
+        className="p-1 rounded-full bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 flex items-center"
       >
-        {modes.map((m) => {
-          const active = theme === m.id;
-          return (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setTheme(m.id)}
-              className={`h-8 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                active
-                  ? 'bg-brand-600 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {active ? <Check className="h-3.5 w-3.5" /> : m.icon}
-              <span>{m.label}</span>
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          onClick={() => setTheme('system')}
+          aria-pressed={true}
+          className="w-full h-8 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer bg-brand-600 text-white shadow-xs"
+        >
+          <Check className="h-3.5 w-3.5" />
+          <Monitor className="h-3.5 w-3.5" />
+          <span>Device</span>
+        </button>
       </div>
 
       {/* 12 Unique Dual-Tone Left + Right Themes */}
@@ -259,11 +243,11 @@ export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
       {/* Footer Info + Quick Reset */}
       <div className="flex items-center justify-between pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
         <span>Colors apply to both Left Sidebar &amp; Right Area</span>
-        {(colorTheme !== 'indigo-mist' || theme !== 'light') && (
+        {colorTheme !== 'indigo-mist' && (
           <button
             type="button"
             onClick={() => {
-              setTheme('light');
+              setTheme('system');
               setColorTheme('indigo-mist');
             }}
             className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline cursor-pointer"

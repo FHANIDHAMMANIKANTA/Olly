@@ -90,12 +90,15 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.equal(countInput.value, '10000');
   });
 
-  it('opens OllySpace Theme Studio and applies curated lite dual-color palettes and custom left/right colors', () => {
-    const { getByLabelText, getByRole, getByText } = render(
+  it('opens OllySpace Theme Studio with Device mode only and applies curated lite dual-color palettes and custom left/right colors', () => {
+    const { getByLabelText, getByRole, getByText, queryByRole } = render(
       wrap(React.createElement(LoginPage, null))
     );
     fireEvent.click(getByRole('button', { name: /Customize color theme/i }));
     assert.ok(getByText('OllySpace Theme Studio'));
+    assert.equal(queryByRole('button', { name: /^Light$/i }), null);
+    assert.equal(queryByRole('button', { name: /^Dark$/i }), null);
+    assert.ok(getByRole('button', { name: /Device/i }));
 
     fireEvent.click(getByRole('button', { name: /Apply Rose & Petal color theme/i }));
     assert.equal(
@@ -126,8 +129,6 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
       '254 243 199'
     );
 
-    fireEvent.click(getByRole('button', { name: /Dark/i }));
-    assert.ok(document.documentElement.classList.contains('dark'));
     fireEvent.click(getByRole('button', { name: /Device/i }));
     assert.ok(!document.documentElement.classList.contains('dark'));
   });

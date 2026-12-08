@@ -190,16 +190,20 @@ export function resolveDualTheme(
   return OLLY_COLOR_PRESETS.find((p) => p.id === colorThemeId) || OLLY_COLOR_PRESETS[0];
 }
 
+function getPrefersDark(): boolean {
+  return Boolean(
+    typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  );
+}
+
 export function computeEffectiveLeftRgb(
   themeMode: ThemeMode,
   colorThemeId = 'indigo-mist',
   customLeftHex = '#e0e7ff',
   customRightHex = '#f8faff'
 ): { rgb: [number, number, number]; isDark: boolean } {
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const isModeDark = themeMode === 'dark' || (themeMode === 'system' && prefersDark);
+  const isModeDark = themeMode === 'dark' || (themeMode === 'system' && getPrefersDark());
   const preset = resolveDualTheme(colorThemeId, customLeftHex, customRightHex);
   const rawLeft = hexToRgb(preset.leftHex);
   const effectiveLeft =
@@ -222,11 +226,8 @@ export function applyOllyTheme(
 ) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const prefersDark =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-  const isDark = themeMode === 'dark' || (themeMode === 'system' && prefersDark);
-  root.classList.toggle('dark', isDark);
+  const isDark = themeMode === 'dark' || (themeMode === 'system' && getPrefersDark());
+  root.classList.toggle('dark', Boolean(isDark));
 
   const preset = resolveDualTheme(colorThemeId, customLeftHex, customRightHex);
   const scale = generateBrandScale(preset.accentHex || preset.leftHex);

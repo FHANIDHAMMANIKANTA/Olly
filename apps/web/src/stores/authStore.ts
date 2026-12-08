@@ -54,7 +54,7 @@ interface AuthState {
   logout: () => Promise<void>;
 }
 
-const initialTheme = (localStorage.getItem('olly_theme') as ThemeMode) || 'light';
+const initialTheme: ThemeMode = 'system';
 const initialColorTheme = localStorage.getItem('olly_color_theme') || 'indigo-mist';
 const initialCustomLeftHex = localStorage.getItem('olly_custom_left_hex') || '#e0e7ff';
 const initialCustomRightHex = localStorage.getItem('olly_custom_right_hex') || '#f8faff';
