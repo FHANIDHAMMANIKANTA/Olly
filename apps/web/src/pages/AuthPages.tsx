@@ -1,13 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Copy,
   Eye,
   EyeOff,
   MailCheck,
+  Minus,
+  Plus,
   ShieldCheck,
+  UploadCloud,
+  UserPlus,
+  Users,
+  X,
 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Card, Input, useToast } from '@/components/ui/Primitives';
@@ -302,6 +310,136 @@ function GoogleAuthSection({
   );
 }
 
+function SocialAuthButtons({
+  mode,
+  inviteToken,
+  onError,
+}: {
+  mode: 'login' | 'register';
+  inviteToken: string | null;
+  onError: (msg: string) => void;
+}) {
+  const { toast } = useToast();
+  const providerMessage =
+    mode === 'login'
+      ? 'Please use Google or your email and password to sign in.'
+      : 'Please use Google or verify your email with an 8-character OTP to sign up.';
+
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2.5">
+        <GoogleAuthSection
+          inviteToken={inviteToken}
+          onError={onError}
+          renderOverlay={({ onClick, gsiContainerRef, gsiReady }) => (
+            <div className="relative h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 shadow-xs overflow-hidden flex items-center justify-center transition-colors">
+              <button
+                type="button"
+                aria-label="Continue with Google"
+                onClick={onClick}
+                className="w-full h-full flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76Z"
+                  />
+                </svg>
+                <span>Google</span>
+              </button>
+              <div
+                ref={gsiContainerRef}
+                className={
+                  gsiReady
+                    ? 'absolute inset-0 opacity-[0.001] overflow-hidden cursor-pointer'
+                    : 'hidden'
+                }
+              />
+            </div>
+          )}
+        />
+
+        <button
+          type="button"
+          aria-label={mode === 'login' ? 'GitHub Sign In' : 'GitHub Sign Up'}
+          onClick={() => toast(providerMessage, 'info')}
+          className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 shadow-xs flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+        >
+          <svg
+            className="h-4 w-4 shrink-0 text-slate-900 dark:text-white"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              fillRule="evenodd"
+              clipRule="evenodd"
+              d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+            />
+          </svg>
+          <span>GitHub</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label={mode === 'login' ? 'Microsoft Sign In' : 'Microsoft Sign Up'}
+          onClick={() => toast(providerMessage, 'info')}
+          className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 shadow-xs flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+        >
+          <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#f25022" d="M2 2h9.5v9.5H2z" />
+            <path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z" />
+            <path fill="#00a4ef" d="M2 12.5h9.5V22H2z" />
+            <path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z" />
+          </svg>
+          <span>Microsoft</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+async function compressCircularAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read photo file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const size = 160;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export function OAuthCallbackPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -576,8 +714,6 @@ export function LoginPage() {
             </div>
           )}
 
-          <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <Input
               id="login-email"
@@ -642,6 +778,17 @@ export function LoginPage() {
             </Button>
           </form>
 
+          <div className="mt-5 space-y-3">
+            <div className="relative flex items-center">
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+              <span className="px-2.5 text-[11px] uppercase tracking-wider text-slate-400">
+                or continue with
+              </span>
+              <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            </div>
+            <SocialAuthButtons mode="login" inviteToken={inviteToken} onError={setError} />
+          </div>
+
           <p className="mt-5 text-center text-xs text-slate-500">
             Don&apos;t have an account?{' '}
             <Link to="/register" className="text-brand-600 font-semibold hover:underline">
@@ -654,12 +801,54 @@ export function LoginPage() {
   );
 }
 
-export function RegisterPage() {
+function useAnimatedNumber(target: number, durationMs = 450): number {
+  const [display, setDisplay] = useState(target);
+  const currentRef = useRef(target);
+
+  useEffect(() => {
+    const startVal = currentRef.current;
+    if (startVal === target) return;
+    if (typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+      currentRef.current = target;
+      setDisplay(target);
+      return;
+    }
+
+    let rafId = 0;
+    const startTime = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const nextVal = Math.round(startVal + (target - startVal) * eased);
+      currentRef.current = nextVal;
+      setDisplay(nextVal);
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return display;
+}
+
+function getTeamTierLabel(count: number): string {
+  if (count === 0) return 'Solo Explorer';
+  if (count <= 15) return 'Founding Team';
+  if (count <= 100) return 'Growing Startup';
+  if (count <= 1000) return 'Scaling Company';
+  return 'Enterprise Organization';
+}
+
+export function RegisterPage({ initialStep = 1 }: { initialStep?: 1 | 2 | 3 }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite');
   const { toast } = useToast();
   const setSession = useAuthStore((s) => s.setSession);
+
+  const [step, setStep] = useState<1 | 2 | 3>(initialStep);
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -670,6 +859,11 @@ export function RegisterPage() {
     country: 'United States',
     acceptTerms: false,
   });
+  const [avatarUrl, setAvatarUrl] = useState<string>('');
+  const [employeeCount, setEmployeeCount] = useState<number>(25);
+  const animatedEmployeeCount = useAnimatedNumber(employeeCount);
+  const [inviteInput, setInviteInput] = useState('');
+  const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -774,10 +968,91 @@ export function RegisterPage() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleAvatarSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (PNG, JPG, or WebP).');
+      return;
+    }
+    try {
+      const dataUrl = await compressCircularAvatar(file);
+      setAvatarUrl(dataUrl);
+      setError('');
+    } catch {
+      setError('Could not process that photo. Please try another image.');
+    }
+  }
+
+  function handleStage1Next() {
+    setError('');
+    if (!isEmailVerified) {
+      setError('Please click Verify Email and confirm the 8-character OTP sent to your email.');
+      return;
+    }
+    setStep(2);
+  }
+
+  function handleStage2Next(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    if (form.fullName.trim().length < 2) {
+      setError('Enter your full name (at least 2 characters).');
+      return;
+    }
+    if (form.companyName.trim().length < 2 || form.workspaceName.trim().length < 2) {
+      setError('Enter both your company name and workspace name.');
+      return;
+    }
+    if (
+      form.password.length < 8 ||
+      !/[A-Z]/.test(form.password) ||
+      !/[a-z]/.test(form.password) ||
+      !/[0-9]/.test(form.password)
+    ) {
+      setError('Password must be 8+ characters with uppercase, lowercase, and a number.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError('Password and Confirm password do not match.');
+      return;
+    }
+    if (!form.acceptTerms) {
+      setError('Please accept the Terms and Conditions and Privacy Policy.');
+      return;
+    }
+    setStep(3);
+  }
+
+  function addInviteEmails(rawText: string) {
+    const candidates = rawText
+      .split(/[\s,;]+/)
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item));
+    if (candidates.length === 0) return;
+    setInviteEmails((prev) => Array.from(new Set([...prev, ...candidates])));
+    setInviteInput('');
+  }
+
+  function handleCopyInviteLink() {
+    const shareUrl = `${window.location.origin}${appUrl('/register')}`;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(shareUrl);
+    }
+    toast('Workspace invite link copied!', 'success');
+  }
+
+  async function completeRegistration(skipInvites = false) {
+    setError('');
     setLoading(true);
+    const pendingExtras = skipInvites
+      ? []
+      : inviteInput
+          .split(/[\s,;]+/)
+          .map((item) => item.trim().toLowerCase())
+          .filter((item) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item));
+    const allInvites = skipInvites ? [] : Array.from(new Set([...inviteEmails, ...pendingExtras]));
+
     try {
       const res = await apiRequest<{
         user: UserProfile;
@@ -789,6 +1064,8 @@ export function RegisterPage() {
         workspaceId: null,
         body: JSON.stringify({
           ...form,
+          companySize: String(employeeCount),
+          ...(avatarUrl ? { avatarUrl } : {}),
           ...(isEmailVerified ? { verifiedEmailToken } : {}),
         }),
       });
@@ -801,8 +1078,24 @@ export function RegisterPage() {
         }).catch(() => {});
         await useAuthStore.getState().loadMe();
       }
+      if (allInvites.length > 0 && res.workspace?.id) {
+        await Promise.all(
+          allInvites.map((invitee) =>
+            apiRequest(`/workspaces/${res.workspace.id}/invitations`, {
+              method: 'POST',
+              workspaceId: res.workspace.id,
+              body: JSON.stringify({ email: invitee, roleName: 'member' }),
+            }).catch(() => null)
+          )
+        );
+      }
       if (res.user.emailVerified || res.emailVerification?.alreadyVerified) {
-        toast('Email verified & workspace created! Welcome to OllySpace.', 'success');
+        toast(
+          allInvites.length > 0
+            ? `Workspace created & ${allInvites.length} teammate invite(s) sent!`
+            : 'Workspace created! Welcome to OllySpace.',
+          'success'
+        );
         navigate('/app');
       } else {
         toast('Workspace created! Enter the 8-character OTP sent to your email.', 'success');
@@ -817,28 +1110,69 @@ export function RegisterPage() {
     }
   }
 
+  const stageMeta = [
+    { id: 1 as const, label: 'Verify Email' },
+    { id: 2 as const, label: 'Profile & Workspace' },
+    { id: 3 as const, label: 'Team & Invite' },
+  ];
+
+  const previewInitials = (form.fullName || form.email || 'OS')
+    .trim()
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <div className="min-h-screen w-full flex flex-col bg-white dark:bg-slate-950">
       <AuthTopNav mode="register" />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <Card className="w-full max-w-lg rounded-2xl p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="text-center mb-6">
-            <Link to="/" className="inline-flex justify-center">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left Column: 3-Stage Plain White Onboarding Wizard */}
+        <section className="lg:col-span-7 w-full max-w-xl mx-auto lg:mx-0">
+          {/* Website Logo + 3-Stage Progress Header */}
+          <div className="mb-7 space-y-5">
+            <Link to="/" className="inline-flex items-center">
               <BrandLogo size="lg" />
             </Link>
-            <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">
-              Create your OllySpace workspace
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Free for teams up to 15 members · Verify email with 8-character OTP
-            </p>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                {stageMeta.map((s) => {
+                  const active = step === s.id;
+                  const completed = step > s.id;
+                  return (
+                    <div key={s.id} className="flex-1 space-y-1.5">
+                      <div
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          completed
+                            ? 'bg-emerald-500'
+                            : active
+                            ? 'bg-brand-600'
+                            : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                      <div
+                        className={`text-[11px] font-semibold flex items-center gap-1 ${
+                          completed
+                            ? 'text-emerald-600'
+                            : active
+                            ? 'text-slate-900 dark:text-white'
+                            : 'text-slate-400'
+                        }`}
+                      >
+                        <span>{s.id}.</span>
+                        <span className="truncate">{s.label}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {error && (
             <div
               role="alert"
-              className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2"
+              className="mb-5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2"
             >
               <span>{error}</span>
               <button
@@ -852,141 +1186,264 @@ export function RegisterPage() {
             </div>
           )}
 
-          <GoogleAuthSection inviteToken={inviteToken} onError={setError} />
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email + Inline Verify Email (8-char OTP) */}
-            <div className="space-y-2 rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="signup-email"
-                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
-                >
-                  Email address (Gmail or Work)
-                </label>
-                {isEmailVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">
-                    <CheckCircle2 className="h-3 w-3" /> Verified
-                  </span>
-                ) : isOtpOpen ? (
-                  <span className="text-[11px] font-semibold text-brand-600">
-                    8-char OTP sent
-                  </span>
-                ) : (
-                  <span className="text-[11px] text-slate-500">8-char OTP verification</span>
-                )}
+          {/* STAGE 1: Email Verification (8-Char OTP) + Google / GitHub / Microsoft */}
+          {step === 1 && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Verify your email to get started
+                </h1>
+                <p className="mt-1.5 text-sm text-slate-500">
+                  We&apos;ll send an 8-character OTP directly to your email inbox.
+                </p>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="signup-email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => handleEmailChange(e.target.value)}
-                  placeholder="you@gmail.com or name@company.com"
-                  className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
-                />
+              <div className="space-y-3 rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="signup-email"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  >
+                    Email address (Gmail or Work)
+                  </label>
+                  {isEmailVerified ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <CheckCircle2 className="h-3 w-3" /> Verified
+                    </span>
+                  ) : isOtpOpen ? (
+                    <span className="text-[11px] font-semibold text-brand-600">
+                      8-character OTP sent
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">8-char OTP</span>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="signup-email"
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => handleEmailChange(e.target.value)}
+                    placeholder="you@gmail.com or name@company.com"
+                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                  />
+                  <Button
+                    type="button"
+                    variant={isEmailVerified ? 'secondary' : 'primary'}
+                    loading={otpSending}
+                    disabled={isEmailVerified}
+                    onClick={() => void handleSendSignupOtp()}
+                    className={
+                      isEmailVerified
+                        ? 'h-11 shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-600 text-white'
+                        : 'h-11 shrink-0 rounded-xl px-4'
+                    }
+                  >
+                    <MailCheck className="h-4 w-4" />
+                    {isEmailVerified ? 'Verified' : isOtpOpen ? 'Resend OTP' : 'Verify Email'}
+                  </Button>
+                </div>
+
+                {isOtpOpen && (
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                      <span>
+                        Enter the <strong>8-character OTP</strong> sent to{' '}
+                        <strong className="text-slate-900 dark:text-white">{otpSentToEmail}</strong>
+                      </span>
+                      <span className="font-mono font-semibold text-brand-600">
+                        {otpCode.length}/8
+                      </span>
+                    </div>
+
+                    {otpDevPreview && (
+                      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-brand-50 dark:bg-brand-950/50 text-xs text-brand-700 dark:text-brand-300">
+                        <span>
+                          Preview OTP: <strong className="font-mono">{otpDevPreview}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setOtpCode(otpDevPreview)}
+                          className="font-semibold underline"
+                        >
+                          Fill code
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="flex gap-2">
+                      <input
+                        id="signup-otp"
+                        type="text"
+                        aria-label="8-character OTP code"
+                        maxLength={8}
+                        value={otpCode}
+                        onChange={(e) =>
+                          setOtpCode(
+                            e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+                          )
+                        }
+                        placeholder="A7K9P2X4"
+                        className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-sm font-bold tracking-[0.28em] text-center uppercase text-slate-900 dark:text-white focus:border-brand-500 outline-none"
+                      />
+                      <Button
+                        type="button"
+                        loading={otpVerifying}
+                        onClick={() => void handleConfirmSignupOtp()}
+                        className="h-11 shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4"
+                      >
+                        Confirm OTP
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 <Button
                   type="button"
-                  variant={isEmailVerified ? 'secondary' : 'primary'}
-                  loading={otpSending}
-                  disabled={isEmailVerified}
-                  onClick={() => void handleSendSignupOtp()}
-                  className={
-                    isEmailVerified
-                      ? 'h-10 shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-600 text-white'
-                      : 'h-10 shrink-0 rounded-lg'
-                  }
+                  onClick={handleStage1Next}
+                  className="w-full h-11 rounded-xl"
                 >
-                  <MailCheck className="h-4 w-4" />
-                  {isEmailVerified ? 'Verified' : isOtpOpen ? 'Resend OTP' : 'Verify Email'}
+                  Next <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
 
-              {isOtpOpen && (
-                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-                    <span>
-                      Enter the <strong>8-character OTP</strong> sent to{' '}
-                      <strong className="text-slate-900 dark:text-white">{otpSentToEmail}</strong>
-                    </span>
-                    <span className="font-mono font-semibold text-brand-600">
-                      {otpCode.length}/8
+              <div className="space-y-3">
+                <div className="relative flex items-center">
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                  <span className="px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                    or continue with
+                  </span>
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                </div>
+                <SocialAuthButtons mode="register" inviteToken={inviteToken} onError={setError} />
+              </div>
+
+              <p className="text-xs text-slate-500">
+                Already have an account?{' '}
+                <Link to="/login" className="text-brand-600 font-semibold hover:underline">
+                  Sign in
+                </Link>
+              </p>
+            </div>
+          )}
+
+          {/* STAGE 2: Name, Circular Profile Photo, Company, Workspace & Password */}
+          {step === 2 && (
+            <form onSubmit={handleStage2Next} className="space-y-5">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setStep(1);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to email
+              </button>
+
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  What&apos;s your name &amp; workspace?
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  Add your profile photo, company details, and password to secure your space.
+                </p>
+              </div>
+
+              {/* Name + Circular Shape Photo Upload */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-5 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="relative shrink-0 self-start sm:self-center">
+                  <label
+                    htmlFor="signup-avatar"
+                    aria-label="Upload profile photo"
+                    className="block h-20 w-20 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden cursor-pointer hover:border-brand-500 transition-colors flex items-center justify-center"
+                  >
+                    {avatarUrl ? (
+                      <img
+                        src={avatarUrl}
+                        alt="Profile preview"
+                        className="h-full w-full rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-lg font-bold text-slate-400">
+                        {previewInitials}
+                      </span>
+                    )}
+                  </label>
+                  <label
+                    htmlFor="signup-avatar"
+                    className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-slate-600 dark:text-slate-200 cursor-pointer hover:text-brand-600"
+                    title="Upload circular photo"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" />
+                  </label>
+                  <input
+                    id="signup-avatar"
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void handleAvatarSelect(e)}
+                    className="sr-only"
+                  />
+                </div>
+
+                <div className="flex-1 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="signup-fullname"
+                      className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                    >
+                      Your full name
+                    </label>
+                    <span className="text-[11px] text-slate-400 tabular-nums">
+                      {Math.max(0, 60 - form.fullName.length)}
                     </span>
                   </div>
-
-                  {otpDevPreview && (
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-brand-50 dark:bg-brand-950/50 text-[11px] text-brand-700 dark:text-brand-300">
-                      <span>
-                        Preview OTP: <strong className="font-mono">{otpDevPreview}</strong>
-                      </span>
+                  <input
+                    id="signup-fullname"
+                    type="text"
+                    required
+                    maxLength={60}
+                    value={form.fullName}
+                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                    placeholder="Jordan Taylor"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none"
+                  />
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Add a circular photo (optional)</span>
+                    {avatarUrl && (
                       <button
                         type="button"
-                        onClick={() => setOtpCode(otpDevPreview)}
-                        className="font-semibold underline"
+                        onClick={() => setAvatarUrl('')}
+                        className="text-rose-600 hover:underline font-medium"
                       >
-                        Fill code
+                        Remove photo
                       </button>
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <input
-                      id="signup-otp"
-                      type="text"
-                      aria-label="8-character OTP code"
-                      maxLength={8}
-                      value={otpCode}
-                      onChange={(e) =>
-                        setOtpCode(
-                          e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
-                        )
-                      }
-                      placeholder="A7K9P2X4"
-                      className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-sm font-bold tracking-[0.25em] text-center uppercase text-slate-900 dark:text-white focus:border-brand-500 outline-none"
-                    />
-                    <Button
-                      type="button"
-                      loading={otpVerifying}
-                      onClick={() => void handleConfirmSignupOtp()}
-                      className="h-10 shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                    >
-                      Confirm OTP
-                    </Button>
+                    )}
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Input
-                id="signup-fullname"
-                label="Full name"
-                required
-                value={form.fullName}
-                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                placeholder="Jordan Taylor"
-              />
-              <Input
-                id="signup-company"
-                label="Company name"
-                required
-                value={form.companyName}
-                onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                placeholder="Acme Corp"
-              />
-            </div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <Input
+                  id="signup-company"
+                  label="Company name"
+                  required
+                  value={form.companyName}
+                  onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                  placeholder="Acme Corp"
+                />
+                <Input
+                  id="signup-workspace"
+                  label="Workspace name"
+                  required
+                  value={form.workspaceName}
+                  onChange={(e) => setForm({ ...form, workspaceName: e.target.value })}
+                  placeholder="Acme HQ"
+                />
+              </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Input
-                id="signup-workspace"
-                label="Workspace name"
-                required
-                value={form.workspaceName}
-                onChange={(e) => setForm({ ...form, workspaceName: e.target.value })}
-                placeholder="Acme HQ"
-              />
               <Input
                 id="signup-country"
                 label="Country"
@@ -994,93 +1451,374 @@ export function RegisterPage() {
                 value={form.country}
                 onChange={(e) => setForm({ ...form, country: e.target.value })}
               />
-            </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="relative">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="relative">
+                  <Input
+                    id="signup-password"
+                    label="Password"
+                    type={showPw ? 'text' : 'password'}
+                    required
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    placeholder="Min 8 chars, upper, lower, number"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Toggle password visibility"
+                    onClick={() => setShowPw(!showPw)}
+                    className="absolute right-3 top-8 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 <Input
-                  id="signup-password"
-                  label="Password"
+                  id="signup-confirm-password"
+                  label="Confirm password"
                   type={showPw ? 'text' : 'password'}
                   required
-                  value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Min 8 chars, upper, lower, number"
+                  value={form.confirmPassword}
+                  onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                  placeholder="Repeat password"
                 />
-                <button
-                  type="button"
-                  aria-label="Toggle password visibility"
-                  onClick={() => setShowPw(!showPw)}
-                  className="absolute right-3 top-8 text-slate-400 hover:text-slate-600"
-                >
-                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
               </div>
-              <Input
-                id="signup-confirm-password"
-                label="Confirm password"
-                type={showPw ? 'text' : 'password'}
-                required
-                value={form.confirmPassword}
-                onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                placeholder="Repeat password"
-              />
-            </div>
 
-            {form.password && (
-              <div className="space-y-1">
-                <div className="flex gap-1 h-1.5">
-                  {[1, 2, 3, 4, 5].map((lvl) => (
-                    <div
-                      key={lvl}
-                      className={`flex-1 rounded-full ${
-                        strength >= lvl
-                          ? strength >= 4
-                            ? 'bg-emerald-500'
-                            : 'bg-amber-500'
-                          : 'bg-slate-200 dark:bg-slate-800'
-                      }`}
-                    />
-                  ))}
+              {form.password && (
+                <div className="space-y-1">
+                  <div className="flex gap-1 h-1.5">
+                    {[1, 2, 3, 4, 5].map((lvl) => (
+                      <div
+                        key={lvl}
+                        className={`flex-1 rounded-full ${
+                          strength >= lvl
+                            ? strength >= 4
+                              ? 'bg-emerald-500'
+                              : 'bg-amber-500'
+                            : 'bg-slate-200 dark:bg-slate-800'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Password strength: {strength >= 4 ? 'Strong' : strength >= 3 ? 'Medium' : 'Weak'}
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Password strength: {strength >= 4 ? 'Strong' : strength >= 3 ? 'Medium' : 'Weak'}
+              )}
+
+              <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
+                <input
+                  type="checkbox"
+                  checked={form.acceptTerms}
+                  onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })}
+                  className="mt-0.5 rounded border-slate-300 text-brand-600"
+                />
+                <span>
+                  I accept the{' '}
+                  <Link to="/terms" className="text-brand-600 hover:underline font-medium">
+                    Terms and Conditions
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="text-brand-600 hover:underline font-medium">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+
+              <Button type="submit" className="w-full h-11 rounded-xl">
+                Next <ArrowRight className="h-4 w-4" />
+              </Button>
+            </form>
+          )}
+
+          {/* STAGE 3: Animated Employee Count (0 - 10,000) & Custom OllySpace Teammate Invite */}
+          {step === 3 && (
+            <div className="space-y-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setStep(2);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back to workspace setup
+              </button>
+
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Team size &amp; bring your crew
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                  Set how many employees work with you (0–10,000) and optionally invite core teammates.
                 </p>
               </div>
-            )}
 
-            <label className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-400">
-              <input
-                type="checkbox"
-                checked={form.acceptTerms}
-                onChange={(e) => setForm({ ...form, acceptTerms: e.target.checked })}
-                className="mt-0.5 rounded border-slate-300 text-brand-600"
-              />
-              <span>
-                I accept the{' '}
-                <Link to="/terms" className="text-brand-600 hover:underline font-medium">
-                  Terms and Conditions
-                </Link>{' '}
-                and{' '}
-                <Link to="/privacy" className="text-brand-600 hover:underline font-medium">
-                  Privacy Policy
-                </Link>
-                .
+              {/* Animated Employee Count Selector (0 to 10,000) */}
+              <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Users className="h-4 w-4 text-brand-600" />
+                      How many employees?
+                    </div>
+                    <div className="mt-1 flex items-baseline gap-2.5">
+                      <span
+                        data-testid="employee-count-display"
+                        className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums transition-transform duration-200"
+                      >
+                        {animatedEmployeeCount.toLocaleString()}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
+                        {getTeamTierLabel(employeeCount)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Animated Stepper & Direct Input */}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Decrease employee count"
+                      onClick={() => setEmployeeCount((c) => Math.max(0, c - (c > 100 ? 50 : 5)))}
+                      className="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 active:scale-95 transition"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <input
+                      type="number"
+                      aria-label="Employee count input"
+                      min={0}
+                      max={10000}
+                      value={employeeCount}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (!Number.isNaN(val)) {
+                          setEmployeeCount(Math.min(10000, Math.max(0, Math.round(val))));
+                        }
+                      }}
+                      className="w-20 h-9 px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-center text-sm font-bold text-slate-900 dark:text-white tabular-nums outline-none focus:border-brand-500"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Increase employee count"
+                      onClick={() => setEmployeeCount((c) => Math.min(10000, c + (c >= 100 ? 50 : 5)))}
+                      className="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-50 active:scale-95 transition"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="range"
+                  aria-label="Employee count range"
+                  min={0}
+                  max={10000}
+                  step={1}
+                  value={employeeCount}
+                  onChange={(e) => setEmployeeCount(Number(e.target.value))}
+                  className="w-full accent-brand-600 cursor-pointer"
+                />
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 10, 50, 250, 1000, 5000, 10000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setEmployeeCount(preset)}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all active:scale-95 ${
+                        employeeCount === preset
+                          ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                          : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400'
+                      }`}
+                    >
+                      {preset.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom OllySpace Teammate Invitation Box */}
+              <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="signup-invites"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5"
+                  >
+                    <UserPlus className="h-4 w-4 text-brand-600" />
+                    Invite teammates by email (optional)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleCopyInviteLink}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:underline"
+                  >
+                    <Copy className="h-3.5 w-3.5" /> Copy Invite Link
+                  </button>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    id="signup-invites"
+                    type="text"
+                    value={inviteInput}
+                    onChange={(e) => setInviteInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addInviteEmails(inviteInput);
+                      }
+                    }}
+                    placeholder="alex@company.com, maria@gmail.com"
+                    className="flex-1 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-500 outline-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => addInviteEmails(inviteInput)}
+                    className="h-10 rounded-xl shrink-0"
+                  >
+                    Add
+                  </Button>
+                </div>
+
+                {inviteEmails.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {inviteEmails.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${item}`}
+                          onClick={() =>
+                            setInviteEmails((prev) => prev.filter((e) => e !== item))
+                          }
+                          className="text-slate-400 hover:text-rose-600"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <Button
+                    type="button"
+                    loading={loading}
+                    onClick={() => void completeRegistration(false)}
+                    className="flex-1 h-11 rounded-xl"
+                  >
+                    Create Workspace <ArrowRight className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={loading}
+                    onClick={() => void completeRegistration(true)}
+                    className="h-11 rounded-xl text-slate-500"
+                  >
+                    Skip &amp; Launch
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Right Column: Original Clean OllySpace Live Workspace Preview */}
+        <aside className="lg:col-span-5 hidden lg:block sticky top-10">
+          <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 rounded-xl bg-brand-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  {(form.workspaceName || 'O').trim().slice(0, 1).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                    {form.workspaceName || 'Your OllySpace'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 truncate">
+                    {form.companyName || 'Company workspace'}
+                  </div>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums shrink-0">
+                {animatedEmployeeCount.toLocaleString()} seats
               </span>
-            </label>
+            </div>
 
-            <Button type="submit" loading={loading} className="w-full h-11 rounded-xl">
-              Create Workspace <ArrowRight className="h-4 w-4" />
-            </Button>
-          </form>
+            <div className="p-5 space-y-5">
+              {/* Live User Circular Avatar Preview */}
+              <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+                <div className="relative shrink-0">
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt="Your avatar"
+                      className="h-12 w-12 rounded-full object-cover ring-2 ring-white dark:ring-slate-900"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 rounded-full bg-brand-100 text-brand-700 font-bold text-sm flex items-center justify-center ring-2 ring-white dark:ring-slate-900">
+                      {previewInitials}
+                    </div>
+                  )}
+                  <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                    {form.fullName || 'Your Name'}
+                    <span className="ml-1.5 text-[11px] font-normal text-slate-400">Owner</span>
+                  </div>
+                  <div className="text-xs text-slate-500 truncate">
+                    {form.email || 'you@company.com'}
+                  </div>
+                </div>
+              </div>
 
-          <p className="mt-5 text-center text-xs text-slate-500">
-            Already have an account?{' '}
-            <Link to="/login" className="text-brand-600 font-semibold hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </Card>
+              {/* Live Channels & Invited Teammates */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Workspace Channels
+                </div>
+                <div className="space-y-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-brand-50/70 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300">
+                    # general
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg"># announcements</div>
+                  <div className="px-2.5 py-1.5 rounded-lg"># team-launch</div>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <span>Invited Collaborators</span>
+                  <span>{inviteEmails.length}</span>
+                </div>
+                {inviteEmails.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {inviteEmails.slice(0, 4).map((inv) => (
+                      <div key={inv} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                        <span className="h-6 w-6 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] font-bold flex items-center justify-center uppercase">
+                          {inv.slice(0, 1)}
+                        </span>
+                        <span className="truncate">{inv}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">
+                    Teammates you add in Stage 3 will appear here and receive an email invite.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
       </main>
     </div>
   );

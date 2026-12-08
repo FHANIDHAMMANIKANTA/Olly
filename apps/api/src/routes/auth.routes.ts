@@ -194,6 +194,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
         passwordHash,
         fullName: body.fullName,
         displayName: body.fullName.split(' ')[0],
+        ...(body.avatarUrl ? { avatarUrl: body.avatarUrl } : {}),
         emailVerified: preVerified,
       },
     });
@@ -202,6 +203,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
       ownerId: user.id,
       name: body.workspaceName,
       description: `${body.companyName} workspace`,
+      companySize: body.companySize,
       country: body.country,
     });
 
@@ -295,6 +297,7 @@ authRouter.post('/register', authLimiter, async (req, res, next) => {
           email: user.email,
           fullName: user.fullName,
           displayName: user.displayName,
+          avatarUrl: user.avatarUrl,
           emailVerified: user.emailVerified,
         },
         workspace,

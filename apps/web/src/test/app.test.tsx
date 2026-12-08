@@ -55,27 +55,38 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.ok(getByText('OllySpace 1.0 Launch — Sprint Board'));
   });
 
-  it('renders LoginPage with email and password form fields', () => {
-    const { getByText, getByLabelText } = render(wrap(React.createElement(LoginPage, null)));
+  it('renders LoginPage with email, password, and Google/GitHub/Microsoft auth buttons', () => {
+    const { getByText, getByLabelText, getByRole } = render(wrap(React.createElement(LoginPage, null)));
     assert.ok(getByText('Welcome Back!'));
     assert.ok(getByText('Workspace'));
     assert.ok(getByText('Features'));
     assert.ok(getByText('Solutions'));
     assert.ok(getByText('Resources'));
+    assert.ok(getByRole('button', { name: /Continue with Google/i }));
+    assert.ok(getByRole('button', { name: /GitHub Sign In/i }));
+    assert.ok(getByRole('button', { name: /Microsoft Sign In/i }));
     const emailInput = getByLabelText('Email address') as HTMLInputElement;
     fireEvent.change(emailInput, { target: { value: 'jordan@company.com' } });
     assert.equal(emailInput.value, 'jordan@company.com');
   });
 
-  it('renders RegisterPage as plain white form with OTP verify, Google auth, and password strength', () => {
-    const { getByText, getByLabelText, getByRole } = render(
-      wrap(React.createElement(RegisterPage, null))
-    );
-    assert.ok(getByText('Create your OllySpace workspace'));
-    assert.ok(getByRole('button', { name: /Verify Email/i }));
-    assert.ok(getByRole('button', { name: /Continue with Google/i }));
-    const pwInput = getByLabelText('Password') as HTMLInputElement;
+  it('renders 3-stage RegisterPage: Stage 1 OTP/OAuth, Stage 2 circular photo/password, Stage 3 employee counter 0-10000', () => {
+    const stage1 = render(wrap(React.createElement(RegisterPage, null)));
+    assert.ok(stage1.getByText('Verify your email to get started'));
+    assert.ok(stage1.getByRole('button', { name: /Verify Email/i }));
+    assert.ok(stage1.getByRole('button', { name: /Continue with Google/i }));
+    assert.ok(stage1.getByRole('button', { name: /GitHub Sign Up/i }));
+    assert.ok(stage1.getByRole('button', { name: /Microsoft Sign Up/i }));
+
+    const stage2 = render(wrap(React.createElement(RegisterPage, { initialStep: 2 })));
+    assert.ok(stage2.getByLabelText('Upload profile photo'));
+    const pwInput = stage2.getByLabelText('Password') as HTMLInputElement;
     fireEvent.change(pwInput, { target: { value: 'StrongPass123!' } });
-    assert.ok(getByText('Password strength: Strong'));
+    assert.ok(stage2.getByText('Password strength: Strong'));
+
+    const stage3 = render(wrap(React.createElement(RegisterPage, { initialStep: 3 })));
+    fireEvent.click(stage3.getByRole('button', { name: '10,000' }));
+    const countInput = stage3.getByLabelText('Employee count input') as HTMLInputElement;
+    assert.equal(countInput.value, '10000');
   });
 });

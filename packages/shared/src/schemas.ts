@@ -18,6 +18,8 @@ export const registerSchema = z
     companyName: z.string().trim().min(2).max(100),
     workspaceName: z.string().trim().min(2).max(80),
     country: z.string().trim().min(2).max(80),
+    companySize: z.string().trim().max(50).optional(),
+    avatarUrl: z.string().max(600000).optional(),
     verifiedEmailToken: z.string().optional(),
     acceptTerms: z.literal(true, {
       errorMap: () => ({ message: 'You must accept the Terms and Conditions' }),
