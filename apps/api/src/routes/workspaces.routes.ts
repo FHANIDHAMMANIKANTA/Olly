@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { createWorkspaceSchema, PERMISSIONS } from '@olly/shared';
 import { env } from '../config/env.js';
@@ -9,7 +10,7 @@ import {
   type AuthenticatedRequest,
 } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/audit.service.js';
-import { sendTransactionalEmail } from '../services/email.service.js';
+import { buildOtpEmailHtml, sendTransactionalEmail } from '../services/email.service.js';
 import {
   listSupabaseDatastoreItems,
   syncMemberToSupabaseDatastore,
@@ -19,7 +20,7 @@ import {
 } from '../services/supabase.service.js';
 import { createWorkspaceWithDefaults } from '../services/workspace.service.js';
 import { dispatchWorkflowEvent } from '../services/workflow.service.js';
-import { generateSecureToken, hashPassword } from '../utils/crypto.js';
+import { generateOtpCode, generateSecureToken, hashPassword, hashToken } from '../utils/crypto.js';
 import { AppError, p, sendSuccess } from '../utils/response.js';
 
 export const workspacesRouter = Router();
@@ -53,12 +54,117 @@ workspacesRouter.get('/', async (req: AuthenticatedRequest, res, next) => {
   }
 });
 
+workspacesRouter.post('/otp/send', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const { email } = z.object({ email: z.string().trim().email().toLowerCase() }).parse(req.body);
+    if (email !== req.user!.email.toLowerCase()) {
+      const existing = await prisma.user.findUnique({ where: { email } });
+      if (existing) {
+        throw new AppError(
+          409,
+          'EMAIL_EXISTS',
+          'That email belongs to another account. Use your own email or enter a new email.'
+        );
+      }
+    }
+
+    const otp = generateOtpCode(8);
+    const challengeToken = jwt.sign(
+      { purpose: 'workspace_create_otp', userId: req.user!.id, email, codeHash: hashToken(otp) },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '15m' }
+    );
+
+    const emailResult = await sendTransactionalEmail({
+      to: email,
+      subject: `Verify your email to create an OllySpace workspace (${otp})`,
+      text: `Your 8-character OllySpace workspace verification OTP is: ${otp}. It expires in 15 minutes.`,
+      html: buildOtpEmailHtml(
+        'Verify your email to create a workspace',
+        'Enter this 8-character OTP code on OllySpace to verify your email and create your new workspace.',
+        otp
+      ),
+      devCode: otp,
+    });
+
+    sendSuccess(res, {
+      sent: true,
+      challengeToken,
+      emailVerification: emailResult,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+workspacesRouter.post('/otp/verify', async (req: AuthenticatedRequest, res, next) => {
+  try {
+    const schema = z.object({
+      email: z.string().trim().email().toLowerCase(),
+      code: z.string().trim().min(8, 'Enter all 8 characters of your OTP').max(8),
+      challengeToken: z.string().min(10),
+    });
+    const body = schema.parse(req.body);
+
+    let decoded: { purpose?: string; userId?: string; email?: string; codeHash?: string };
+    try {
+      decoded = jwt.verify(body.challengeToken, env.JWT_ACCESS_SECRET) as {
+        purpose?: string;
+        userId?: string;
+        email?: string;
+        codeHash?: string;
+      };
+    } catch {
+      throw new AppError(400, 'OTP_EXPIRED', 'Verification session expired. Request a new 8-character OTP.');
+    }
+
+    if (
+      decoded.purpose !== 'workspace_create_otp' ||
+      decoded.userId !== req.user!.id ||
+      decoded.email?.toLowerCase() !== body.email ||
+      decoded.codeHash !== hashToken(body.code.toUpperCase())
+    ) {
+      throw new AppError(400, 'INVALID_OTP', 'Invalid 8-character OTP code. Please check and try again.');
+    }
+
+    const verifiedEmailToken = jwt.sign(
+      { purpose: 'workspace_email_verified', userId: req.user!.id, email: body.email },
+      env.JWT_ACCESS_SECRET,
+      { expiresIn: '30m' }
+    );
+
+    sendSuccess(res, { verified: true, verifiedEmailToken });
+  } catch (err) {
+    next(err);
+  }
+});
+
 workspacesRouter.post('/', async (req: AuthenticatedRequest, res, next) => {
   try {
-    const body = createWorkspaceSchema.parse(req.body);
+    const body = createWorkspaceSchema
+      .extend({
+        country: z.string().max(100).optional(),
+        fullName: z.string().trim().min(2).max(100).optional(),
+        avatarUrl: z.string().max(1_000_000).optional(),
+      })
+      .parse(req.body);
+
+    if (body.fullName || body.avatarUrl) {
+      await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          ...(body.fullName ? { fullName: body.fullName } : {}),
+          ...(body.avatarUrl ? { avatarUrl: body.avatarUrl } : {}),
+        },
+      });
+    }
+
     const result = await createWorkspaceWithDefaults({
       ownerId: req.user!.id,
-      ...body,
+      name: body.name,
+      description: body.description,
+      companySize: body.companySize,
+      country: body.country,
     });
     await recordAuditLog({
       workspaceId: result.workspace.id,

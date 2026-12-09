@@ -7,7 +7,7 @@ import { env, getAllowedCorsOrigins } from '../config/env.js';
 import { prisma } from '../db/prisma.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/audit.service.js';
-import { sendTransactionalEmail } from '../services/email.service.js';
+import { buildOtpEmailHtml, sendTransactionalEmail } from '../services/email.service.js';
 import {
   getSupabaseAuthSettings,
   isSupabaseClientConfigured,
@@ -64,21 +64,6 @@ function setAuthCookies(
     secure: env.COOKIE_SECURE,
     maxAge: maxAgeRefresh,
   });
-}
-
-function buildOtpEmailHtml(title: string, intro: string, otp: string): string {
-  return `
-    <div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff;color:#0f172a;">
-      <div style="font-size:20px;font-weight:800;color:#4f46e5;margin-bottom:8px;">OllySpace</div>
-      <h2 style="margin:0 0 10px;font-size:20px;color:#0f172a;">${title}</h2>
-      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;">${intro}</p>
-      <div style="padding:16px 20px;border-radius:12px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);border:1px solid #c7d2fe;text-align:center;margin-bottom:18px;">
-        <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#6366f1;font-weight:700;margin-bottom:6px;">8-Character Verification OTP</div>
-        <div style="font-family:'Courier New',monospace;font-size:28px;font-weight:800;letter-spacing:6px;color:#312e81;">${otp}</div>
-      </div>
-      <p style="margin:0;font-size:12px;color:#64748b;">This code expires in 15 minutes. If you did not request this, you can safely ignore this email.</p>
-    </div>
-  `;
 }
 
 function verifyPreVerifiedEmailToken(token: string | undefined, expectedEmail: string): boolean {

@@ -292,4 +292,29 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     fireEvent.click(getByLabelText('Show workspace sidebar'));
     assert.equal(sidebarOpened, true);
   });
+
+  it('renders Create Workspace Sign Up flow on /register?mode=create-workspace with email OTP verification heading', () => {
+    const { getByText, getByRole } = render(
+      React.createElement(
+        ToastProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/register?mode=create-workspace'] },
+          React.createElement(
+            Routes,
+            null,
+            React.createElement(Route, {
+              path: '/register',
+              element: React.createElement(RegisterPage, null),
+            })
+          )
+        )
+      )
+    );
+
+    assert.ok(getByText('Verify your email to create a workspace'));
+    assert.ok(getByRole('button', { name: /Verify Email/i }));
+    assert.ok(getByRole('button', { name: /Google/i }));
+  });
 });

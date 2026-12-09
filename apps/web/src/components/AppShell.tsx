@@ -114,7 +114,6 @@ export function AppShell() {
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showCreateDmModal, setShowCreateDmModal] = useState(false);
-  const [showCreateWsModal, setShowCreateWsModal] = useState(false);
   const [showJoinWsModal, setShowJoinWsModal] = useState(false);
   const [showQuickSwitcher, setShowQuickSwitcher] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -140,7 +139,6 @@ export function AppShell() {
   } | null>(null);
   const [dmSelectedUsers, setDmSelectedUsers] = useState<string[]>([]);
   const [dmGroupName, setDmGroupName] = useState('');
-  const [newWsName, setNewWsName] = useState('');
   const [joinTokenInput, setJoinTokenInput] = useState('');
   const [joinWsLoading, setJoinWsLoading] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
@@ -331,23 +329,6 @@ export function AppShell() {
     }
   }
 
-  async function handleCreateWorkspace(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      const res = await apiRequest<{ workspace: { id: string; name: string; slug: string } }>(
-        '/workspaces',
-        { method: 'POST', workspaceId: null, body: JSON.stringify({ name: newWsName }) }
-      );
-      setShowCreateWsModal(false);
-      setNewWsName('');
-      await useAuthStore.getState().loadMe();
-      selectWorkspace(res.workspace.id);
-      toast(`Switched to ${res.workspace.name}`, 'success');
-    } catch (err: unknown) {
-      toast((err as { message?: string }).message || 'Failed to create workspace', 'error');
-    }
-  }
-
   async function handleJoinWorkspaceByToken(e: React.FormEvent) {
     e.preventDefault();
     const token = joinTokenInput.trim();
@@ -445,7 +426,8 @@ export function AppShell() {
             value={activeWorkspaceId || ''}
             onChange={(e) => {
               if (e.target.value === '__create__') {
-                setShowCreateWsModal(true);
+                setMobileMenuOpen(false);
+                navigate('/register?mode=create-workspace');
               } else if (e.target.value === '__join__') {
                 setShowJoinWsModal(true);
               } else {
@@ -1361,19 +1343,6 @@ export function AppShell() {
               </Button>
             </>
           )}
-        </form>
-      </Modal>
-
-      <Modal open={showCreateWsModal} onClose={() => setShowCreateWsModal(false)} title="Create new workspace">
-        <form onSubmit={handleCreateWorkspace} className="space-y-4">
-          <Input
-            label="Workspace name"
-            required
-            value={newWsName}
-            onChange={(e) => setNewWsName(e.target.value)}
-            placeholder="e.g. Design Studio"
-          />
-          <Button type="submit" className="w-full">Create & Switch</Button>
         </form>
       </Modal>
 
