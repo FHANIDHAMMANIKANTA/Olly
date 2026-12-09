@@ -206,8 +206,9 @@ export function MemberProfileModal({
   if (!selectedUserId) return null;
 
   const displayName = profile?.fullName || memberRecord?.user.fullName || 'Workspace Member';
-  const roleName = memberRecord?.role?.name || 'Member';
-  const jobTitle = profile?.jobTitle || `${roleName} · OllySpace`;
+  const rawRoleName = memberRecord?.role?.name || 'Member';
+  const roleName = rawRoleName.charAt(0).toUpperCase() + rawRoleName.slice(1);
+  const jobTitle = profile?.jobTitle || 'Team Member';
   const department = profile?.department || memberRecord?.department || 'Core Workspace';
   const company = activeWorkspace?.name || 'OllySpace';
   const workLocation = profile?.location || 'Hybrid / Remote';
@@ -301,7 +302,7 @@ export function MemberProfileModal({
       >
         {/* Top Accent Spotlight Hero */}
         <div
-          className="relative h-28 px-6 pt-4 flex items-start justify-between overflow-hidden"
+          className="relative h-24 px-6 pt-4 flex items-start justify-between overflow-hidden"
           style={{
             background:
               'linear-gradient(135deg, rgb(var(--olly-brand-700)) 0%, rgb(var(--olly-brand-500)) 55%, rgb(var(--olly-brand-400)) 100%)',
@@ -329,11 +330,11 @@ export function MemberProfileModal({
           </button>
         </div>
 
-        {/* Identity Row Overlapping Banner */}
+        {/* Identity Row Cleanly Below Banner (only Avatar overlaps banner) */}
         <div className="px-6 pb-5">
-          <div className="relative -mt-11 flex flex-wrap items-end justify-between gap-4">
-            <div className="flex items-end gap-4 min-w-0">
-              <div className="rounded-2xl p-1 bg-white dark:bg-slate-900 shadow-lg ring-1 ring-slate-200/80 dark:ring-slate-800 shrink-0">
+          <div className="flex flex-wrap items-start justify-between gap-4 pt-3.5">
+            <div className="flex items-start gap-4 min-w-0 flex-1">
+              <div className="relative -mt-12 rounded-2xl p-1.5 bg-white dark:bg-slate-900 shadow-lg ring-1 ring-slate-200/80 dark:ring-slate-800 shrink-0">
                 <Avatar
                   name={displayName}
                   src={profile?.avatarUrl}
@@ -341,26 +342,27 @@ export function MemberProfileModal({
                   presence={presenceKey}
                 />
               </div>
-              <div className="pt-2 min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white truncate">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white leading-tight truncate">
                     {displayName}
                   </h2>
+                  <Badge variant="brand">{roleName}</Badge>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-600 dark:text-slate-300 mt-1">
                   {profile?.displayName && (
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-slate-500 dark:text-slate-400">
                       @{profile.displayName}
                     </span>
                   )}
-                  <Badge variant="brand">{roleName}</Badge>
+                  {profile?.displayName && <span className="text-slate-300 dark:text-slate-600">·</span>}
+                  <span className="truncate">{jobTitle} · {department}</span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
-                  {jobTitle} · {department}
-                </p>
               </div>
             </div>
 
             {/* Quick Action Buttons (No phone action) */}
-            <div className="flex items-center gap-1.5 pt-2">
+            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
               <Button
                 size="sm"
                 onClick={() => void openDirectChat()}
