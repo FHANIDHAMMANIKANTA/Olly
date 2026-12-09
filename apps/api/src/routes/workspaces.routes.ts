@@ -211,6 +211,8 @@ workspacesRouter.get(
               avatarUrl: true,
               jobTitle: true,
               department: true,
+              location: true,
+              aboutMe: true,
               timezone: true,
               presence: true,
               statuses: { where: { isActive: true }, orderBy: { createdAt: 'desc' }, take: 1 },

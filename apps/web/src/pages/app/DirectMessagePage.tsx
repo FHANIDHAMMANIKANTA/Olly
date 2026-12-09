@@ -5,6 +5,7 @@ import { SOCKET_EVENTS } from '@olly/shared';
 import { apiRequest } from '@/lib/api';
 import { getSocket } from '@/lib/socket';
 import { useAuthStore } from '@/stores/authStore';
+import { useProfileModalStore } from '@/stores/profileModalStore';
 import { MessageComposer } from '@/components/MessageComposer';
 import { MessageFeed, type MessageItem } from '@/components/MessageFeed';
 import { Avatar, Badge, Button, EmptyState, Skeleton, useToast } from '@/components/ui/Primitives';
@@ -134,24 +135,40 @@ export function DirectMessagePage() {
           style={{ borderColor: 'rgb(var(--olly-right-border))' }}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <Avatar
-              name={title}
-              size="sm"
-              presence={!activeDm.isGroup ? others[0]?.user.presence?.status : undefined}
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="font-bold text-sm truncate">{title}</h1>
-                {activeDm.isGroup && (
-                  <Badge variant="neutral">
-                    <Users className="h-3 w-3 mr-1" /> {activeDm.members.length}
-                  </Badge>
-                )}
+            <button
+              type="button"
+              disabled={activeDm.isGroup}
+              onClick={() => {
+                const targetId = others[0]?.user.id || currentUser?.id;
+                if (targetId && !activeDm.isGroup) {
+                  useProfileModalStore.getState().openProfile(targetId);
+                }
+              }}
+              className={`flex items-center gap-2.5 min-w-0 text-left ${
+                !activeDm.isGroup ? 'hover:opacity-80 cursor-pointer' : 'cursor-default'
+              }`}
+              title={!activeDm.isGroup ? `View ${title}'s profile` : undefined}
+            >
+              <Avatar
+                name={title}
+                src={!activeDm.isGroup ? others[0]?.user.avatarUrl : undefined}
+                size="sm"
+                presence={!activeDm.isGroup ? others[0]?.user.presence?.status : undefined}
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="font-bold text-sm truncate">{title}</h1>
+                  {activeDm.isGroup && (
+                    <Badge variant="neutral">
+                      <Users className="h-3 w-3 mr-1" /> {activeDm.members.length}
+                    </Badge>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  {activeDm.isGroup ? 'Group conversation' : others[0]?.user.presence?.status || 'offline'}
+                </p>
               </div>
-              <p className="text-[11px] text-slate-400">
-                {activeDm.isGroup ? 'Group conversation' : others[0]?.user.presence?.status || 'offline'}
-              </p>
-            </div>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">

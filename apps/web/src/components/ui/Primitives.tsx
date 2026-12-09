@@ -142,7 +142,7 @@ export function Avatar({
 }: {
   name: string;
   src?: string | null;
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   presence?: string;
 }) {
   const dims =
@@ -152,7 +152,9 @@ export function Avatar({
         ? 'h-7 w-7 text-xs'
         : size === 'lg'
           ? 'h-12 w-12 text-base'
-          : 'h-9 w-9 text-sm';
+          : size === 'xl'
+            ? 'h-16 w-16 text-lg'
+            : 'h-9 w-9 text-sm';
 
   const initials = name
     .split(' ')

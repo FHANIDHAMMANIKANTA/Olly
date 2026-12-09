@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Upload, Download, Trash2, FolderOpen, Search, FileText, Image, Film, Music } from 'lucide-react';
 import { apiFetchRaw, apiRequest } from '@/lib/api';
 import { Badge, Button, Card, EmptyState, Input, Skeleton, useToast } from '@/components/ui/Primitives';
+import { useProfileModalStore } from '@/stores/profileModalStore';
 
 interface FileItem {
   id: string;
@@ -298,9 +299,14 @@ export function SearchPage() {
             <Card className="p-5 space-y-2">
               <h2 className="font-semibold text-sm">People ({results.users.length})</h2>
               {results.users.map((u) => (
-                <div key={u.id} className="text-xs">
-                  <strong>{u.fullName}</strong> · {u.email}
-                </div>
+                <button
+                  key={u.id}
+                  type="button"
+                  onClick={() => useProfileModalStore.getState().openProfile(u.id)}
+                  className="w-full text-left text-xs p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                >
+                  <strong>{u.fullName}</strong> · <span className="text-slate-500">{u.email}</span>
+                </button>
               ))}
             </Card>
           </div>

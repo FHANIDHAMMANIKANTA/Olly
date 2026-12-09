@@ -22,6 +22,7 @@ import { getSocket } from '@/lib/socket';
 import { MessageComposer } from '@/components/MessageComposer';
 import { MessageFeed, type MessageItem } from '@/components/MessageFeed';
 import { Avatar, Badge, Button, EmptyState, Input, Modal, Skeleton, useToast } from '@/components/ui/Primitives';
+import { useProfileModalStore } from '@/stores/profileModalStore';
 
 interface ChannelDetail {
   id: string;
@@ -469,15 +470,20 @@ export function ChannelPage() {
                 <h3 className="text-xs font-semibold uppercase text-slate-400 mb-2">
                   Members ({channel?.members.length || 0})
                 </h3>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {channel?.members.map((m) => (
-                    <div key={m.userId} className="flex items-center gap-2.5">
-                      <Avatar name={m.user.fullName} size="sm" presence={m.user.presence?.status} />
+                    <button
+                      key={m.userId}
+                      type="button"
+                      onClick={() => useProfileModalStore.getState().openProfile(m.userId)}
+                      className="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 transition text-left cursor-pointer"
+                    >
+                      <Avatar name={m.user.fullName} src={m.user.avatarUrl} size="sm" presence={m.user.presence?.status} />
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate">{m.user.fullName}</div>
                         <div className="text-[11px] text-slate-400 truncate">{m.user.jobTitle || m.role}</div>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>

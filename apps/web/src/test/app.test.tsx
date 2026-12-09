@@ -29,6 +29,8 @@ const { render, fireEvent, cleanup } = await import('@testing-library/react');
 const { MemoryRouter } = await import('react-router-dom');
 const { LandingPage } = await import('../pages/LandingPage');
 const { LoginPage, RegisterPage } = await import('../pages/AuthPages');
+const { MemberProfileModal } = await import('../components/MemberProfileModal');
+const { useProfileModalStore } = await import('../stores/profileModalStore');
 const { ToastProvider } = await import('../components/ui/Primitives');
 
 function wrap(node: React.ReactElement) {
@@ -142,5 +144,79 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
       '255 255 255'
     );
     assert.ok(!document.documentElement.classList.contains('dark'));
+  });
+
+  it('opens OllySpace MemberProfileModal with Overview, Profile (without Work phone), and Organization tabs', () => {
+    const sampleMembers = [
+      {
+        id: 'mem-1',
+        userId: 'usr-lead',
+        department: 'Engineering',
+        role: { name: 'Owner' },
+        user: {
+          id: 'usr-lead',
+          email: 'lead@ollyspace.com',
+          fullName: 'Alex Rivera',
+          jobTitle: 'VP Engineering',
+          department: 'Engineering',
+          location: 'San Francisco',
+          timezone: 'America/Los_Angeles',
+        },
+      },
+      {
+        id: 'mem-2',
+        userId: 'usr-srikanth',
+        department: 'EOAAS IN HYD',
+        role: { name: 'Member' },
+        user: {
+          id: 'usr-srikanth',
+          email: 'dansrikanth@ollyspace.com',
+          fullName: 'Srikanth Dande',
+          displayName: 'dansrikanth',
+          jobTitle: 'L45 - Senior Consultant, Technical Transformation',
+          department: 'EOAAS IN HYD',
+          location: 'US - Hyderabad',
+          timezone: 'Asia/Kolkata',
+          aboutMe: 'Technical transformation and enterprise workspace engineering.',
+          presence: { status: 'active' },
+        },
+      },
+    ];
+
+    useProfileModalStore.getState().openProfile('usr-srikanth');
+    const { getByRole, getByText, queryByText } = render(
+      wrap(
+        React.createElement(MemberProfileModal, {
+          members: sampleMembers,
+          userGroups: [
+            {
+              id: 'grp-1',
+              name: 'Hyd Tech',
+              handle: 'hyd-tech',
+              members: [{ userId: 'usr-srikanth' }],
+            },
+          ],
+        })
+      )
+    );
+
+    assert.ok(getByText('Srikanth Dande'));
+    assert.ok(getByText(/Work hours:/i));
+    assert.ok(getByText(/Local Time/i));
+    assert.equal(queryByText(/Work phone/i), null);
+
+    fireEvent.click(getByRole('tab', { name: /Profile/i }));
+    assert.ok(getByText('Work location'));
+    assert.ok(getByText('US - Hyderabad'));
+    assert.ok(getByText('Job title'));
+    assert.ok(getByText('Department'));
+    assert.ok(getByText('Office & Workspace Hub'));
+    assert.equal(queryByText(/Work phone/i), null);
+
+    fireEvent.click(getByRole('tab', { name: /Organization/i }));
+    assert.ok(getByText('Alex Rivera'));
+    assert.ok(getByText('@hyd-tech'));
+
+    useProfileModalStore.getState().closeProfile();
   });
 });

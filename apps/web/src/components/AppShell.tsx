@@ -38,6 +38,8 @@ import { computeEffectiveLeftRgb } from '@/lib/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { BrandLogo } from '@/components/BrandLogo';
 import { ThemeMenuButton } from '@/components/ThemeCustomizer';
+import { MemberProfileModal, type ProfileMemberSummary } from '@/components/MemberProfileModal';
+import { useProfileModalStore } from '@/stores/profileModalStore';
 import { Avatar, Badge, Button, Input, Modal, useToast } from '@/components/ui/Primitives';
 
 interface ChannelSummary {
@@ -58,12 +60,7 @@ interface DmSummary {
   }>;
 }
 
-interface MemberSummary {
-  id: string;
-  userId: string;
-  role: { name: string };
-  user: { id: string; fullName: string; email: string; avatarUrl?: string | null; presence?: { status: string } | null };
-}
+type MemberSummary = ProfileMemberSummary;
 
 interface UserGroupSummary {
   id: string;
@@ -1127,10 +1124,18 @@ export function AppShell() {
                   <p className="text-xs text-slate-400">No members assigned to this group yet.</p>
                 ) : (
                   liveGroup.members.map((gm) => (
-                    <div key={gm.userId} className="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                    <button
+                      key={gm.userId}
+                      type="button"
+                      onClick={() => {
+                        setActiveGroupModal(null);
+                        useProfileModalStore.getState().openProfile(gm.userId);
+                      }}
+                      className="w-full flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/50 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition cursor-pointer"
+                    >
                       <span className="font-medium">{gm.user.fullName}</span>
                       <span className="text-slate-400">{gm.user.email}</span>
-                    </div>
+                    </button>
                   ))
                 )}
               </div>
@@ -1478,6 +1483,12 @@ export function AppShell() {
           )}
         </form>
       </Modal>
+
+      <MemberProfileModal
+        members={members}
+        userGroups={userGroups}
+        refreshSidebar={loadSidebarData}
+      />
     </div>
   );
 }

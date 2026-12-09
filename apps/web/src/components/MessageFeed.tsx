@@ -15,6 +15,7 @@ import {
 import { apiFetchRaw, apiRequest } from '@/lib/api';
 import { Avatar, Badge, Button, Modal, useToast } from '@/components/ui/Primitives';
 import { useAuthStore } from '@/stores/authStore';
+import { useProfileModalStore } from '@/stores/profileModalStore';
 
 export interface MessageItem {
   id: string;
@@ -184,17 +185,28 @@ export function MessageFeed({
             key={msg.id}
             className="group relative flex items-start gap-3 px-3 py-2 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition"
           >
-            <Avatar
-              name={msg.sender.fullName}
-              src={msg.sender.avatarUrl}
-              size={compactMode ? 'sm' : 'md'}
-              presence={msg.sender.presence?.status}
-            />
+            <button
+              type="button"
+              onClick={() => useProfileModalStore.getState().openProfile(msg.sender.id)}
+              className="shrink-0 rounded-lg focus:outline-none cursor-pointer"
+              title={`View ${msg.sender.fullName}'s profile`}
+            >
+              <Avatar
+                name={msg.sender.fullName}
+                src={msg.sender.avatarUrl}
+                size={compactMode ? 'sm' : 'md'}
+                presence={msg.sender.presence?.status}
+              />
+            </button>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                <button
+                  type="button"
+                  onClick={() => useProfileModalStore.getState().openProfile(msg.sender.id)}
+                  className="text-sm font-semibold text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-brand-400 hover:underline cursor-pointer text-left"
+                >
                   {msg.sender.fullName}
-                </span>
+                </button>
                 {msg.sender.jobTitle && (
                   <span className="text-[11px] text-slate-400">{msg.sender.jobTitle}</span>
                 )}
