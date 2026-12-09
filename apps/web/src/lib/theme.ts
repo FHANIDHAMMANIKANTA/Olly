@@ -9,6 +9,15 @@ export interface DualColorPreset {
   accentHex?: string;
 }
 
+export const OLLY_DEFAULT_RESET_PRESET: DualColorPreset = {
+  id: 'default',
+  name: 'Black & White',
+  subtitle: '#000000 · #FFFFFF',
+  leftHex: '#000000',
+  rightHex: '#ffffff',
+  accentHex: '#4f46e5',
+};
+
 export const OLLY_COLOR_PRESETS: DualColorPreset[] = [
   {
     id: 'indigo-mist',
@@ -177,6 +186,9 @@ export function resolveDualTheme(
   customLeftHex: string,
   customRightHex: string
 ): DualColorPreset {
+  if (colorThemeId === 'default') {
+    return OLLY_DEFAULT_RESET_PRESET;
+  }
   if (colorThemeId === 'custom') {
     return {
       id: 'custom',
@@ -207,7 +219,9 @@ export function computeEffectiveLeftRgb(
   const preset = resolveDualTheme(colorThemeId, customLeftHex, customRightHex);
   const rawLeft = hexToRgb(preset.leftHex);
   const effectiveLeft =
-    colorThemeId !== 'custom' && isModeDark
+    colorThemeId === 'default'
+      ? rawLeft
+      : colorThemeId !== 'custom' && isModeDark
       ? mixRgb(rawLeft, [15, 20, 32], 0.82)
       : isModeDark && relativeLuminance(rawLeft) > 0.5
       ? mixRgb(rawLeft, [15, 20, 32], 0.8)
@@ -227,7 +241,6 @@ export function applyOllyTheme(
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const isDark = themeMode === 'dark' || (themeMode === 'system' && getPrefersDark());
-  root.classList.toggle('dark', Boolean(isDark));
 
   const preset = resolveDualTheme(colorThemeId, customLeftHex, customRightHex);
   const scale = generateBrandScale(preset.accentHex || preset.leftHex);
@@ -235,7 +248,7 @@ export function applyOllyTheme(
     root.style.setProperty(`--olly-brand-${step}`, value);
   }
 
-  // Left sidebar + global top bar colors (light pastel by default, harmonized dark in Dark mode)
+  // Left sidebar + global top bar colors (light pastel by default, black on reset, harmonized dark in Dark mode)
   const { rgb: effectiveLeft, isDark: leftIsDark } = computeEffectiveLeftRgb(
     themeMode,
     colorThemeId,
@@ -261,15 +274,18 @@ export function applyOllyTheme(
   root.style.setProperty('--olly-chrome-bg', rgbTriplet(effectiveLeft));
   root.style.setProperty('--olly-chrome-border', rgbTriplet(leftBorder));
 
-  // Right main workspace panel colors
+  // Right main workspace panel colors (pure white on reset)
   const rawRight = hexToRgb(preset.rightHex);
   const effectiveRight =
-    colorThemeId !== 'custom' && isDark
+    colorThemeId === 'default'
+      ? rawRight
+      : colorThemeId !== 'custom' && isDark
       ? mixRgb(rawRight, [11, 15, 25], 0.9)
       : isDark && relativeLuminance(rawRight) > 0.5
       ? mixRgb(rawRight, [11, 15, 25], 0.88)
       : rawRight;
   const rightIsDark = relativeLuminance(effectiveRight) < 0.35;
+  root.classList.toggle('dark', Boolean(isDark && rightIsDark));
   const rightText: [number, number, number] = rightIsDark ? [241, 245, 249] : [15, 23, 42];
   const rightBorder = rightIsDark
     ? mixRgb(effectiveRight, [255, 255, 255], 0.12)

@@ -131,5 +131,16 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
 
     fireEvent.click(getByRole('button', { name: /Device/i }));
     assert.ok(!document.documentElement.classList.contains('dark'));
+
+    fireEvent.click(getByRole('button', { name: /Reset colors to black left and white right/i }));
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-left-bg'),
+      '0 0 0'
+    );
+    assert.equal(
+      document.documentElement.style.getPropertyValue('--olly-right-bg'),
+      '255 255 255'
+    );
+    assert.ok(!document.documentElement.classList.contains('dark'));
   });
 });

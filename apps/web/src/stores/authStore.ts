@@ -47,6 +47,7 @@ interface AuthState {
   setTheme: (theme: ThemeMode) => void;
   setColorTheme: (colorTheme: string) => void;
   setCustomColors: (leftHex: string, rightHex: string) => void;
+  resetColors: () => void;
   setCompactMode: (compact: boolean) => void;
   setSession: (user: UserProfile, workspaces: WorkspaceSummary[], accessToken: string) => void;
   selectWorkspace: (workspaceId: string) => void;
@@ -102,6 +103,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     const { theme } = get();
     applyOllyTheme(theme, 'custom', customLeftHex, customRightHex);
     set({ colorTheme: 'custom', customLeftHex, customRightHex });
+  },
+
+  resetColors: () => {
+    applyOllyTheme('system', 'default', '#000000', '#ffffff');
+    set({
+      theme: 'system',
+      colorTheme: 'default',
+      customLeftHex: '#000000',
+      customRightHex: '#ffffff',
+    });
   },
 
   setCompactMode: (compactMode) => {

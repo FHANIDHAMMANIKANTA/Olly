@@ -79,6 +79,7 @@ export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
     setTheme,
     setColorTheme,
     setCustomColors,
+    resetColors,
   } = useAuthStore();
 
   const activePreset = resolveDualTheme(colorTheme, customLeftHex, customRightHex);
@@ -243,18 +244,14 @@ export function ThemeStudioPanel({ compact = false }: { compact?: boolean }) {
       {/* Footer Info + Quick Reset */}
       <div className="flex items-center justify-between pt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
         <span>Colors apply to both Left Sidebar &amp; Right Area</span>
-        {colorTheme !== 'indigo-mist' && (
-          <button
-            type="button"
-            onClick={() => {
-              setTheme('system');
-              setColorTheme('indigo-mist');
-            }}
-            className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline cursor-pointer"
-          >
-            <RotateCcw className="h-3 w-3" /> Reset
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={resetColors}
+          aria-label="Reset colors to black left and white right"
+          className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline cursor-pointer"
+        >
+          <RotateCcw className="h-3 w-3" /> Reset
+        </button>
       </div>
     </div>
   );
