@@ -26,9 +26,10 @@ Object.defineProperty(globalThis, 'navigator', {
 
 const React = await import('react');
 const { render, fireEvent, cleanup } = await import('@testing-library/react');
-const { MemoryRouter } = await import('react-router-dom');
+const { MemoryRouter, Outlet, Route, Routes } = await import('react-router-dom');
 const { LandingPage } = await import('../pages/LandingPage');
 const { LoginPage, RegisterPage } = await import('../pages/AuthPages');
+const { DirectMessagePage } = await import('../pages/app/DirectMessagePage');
 const { MemberProfileModal } = await import('../components/MemberProfileModal');
 const { useProfileModalStore } = await import('../stores/profileModalStore');
 const { ToastProvider } = await import('../components/ui/Primitives');
@@ -218,5 +219,77 @@ describe('OllySpace Frontend UI Smoke & Component Tests', () => {
     assert.ok(getByText('@hyd-tech'));
 
     useProfileModalStore.getState().closeProfile();
+  });
+
+  it('renders dedicated Direct Messages panel with conversation list, search, and workspace sidebar restore button', () => {
+    let sidebarOpened = false;
+    const context = {
+      dms: [
+        {
+          id: 'dm-1',
+          isGroup: false,
+          unreadCount: 2,
+          members: [{ user: { id: 'u-fanidham', fullName: 'Fanidham', presence: { status: 'active' } } }],
+        },
+        {
+          id: 'dm-2',
+          isGroup: false,
+          unreadCount: 0,
+          members: [{ user: { id: 'u-manikanta', fullName: 'Manikanta', presence: { status: 'active' } } }],
+        },
+      ],
+      members: [
+        {
+          id: 'm-1',
+          userId: 'u-fanidham',
+          role: { name: 'Owner' },
+          user: { id: 'u-fanidham', fullName: 'Fanidham', email: 'fanidham@ollyspace.com', jobTitle: 'Founder' },
+        },
+      ],
+      refreshSidebar: async () => {},
+      openWorkspaceSidebar: () => {
+        sidebarOpened = true;
+      },
+      openCreateDmModal: () => {},
+      openInviteModal: () => {},
+    };
+
+    const { getByLabelText, getByPlaceholderText, getByText, getAllByText } = render(
+      React.createElement(
+        ToastProvider,
+        null,
+        React.createElement(
+          MemoryRouter,
+          { initialEntries: ['/app/dm'] },
+          React.createElement(
+            Routes,
+            null,
+            React.createElement(
+              Route,
+              {
+                path: '/app',
+                element: React.createElement(Outlet, { context }),
+              },
+              React.createElement(Route, {
+                path: 'dm',
+                element: React.createElement(DirectMessagePage, null),
+              })
+            )
+          )
+        )
+      )
+    );
+
+    assert.ok(getByLabelText('Direct messages panel'));
+    assert.ok(getAllByText('Fanidham').length >= 1);
+    assert.ok(getByText('Manikanta'));
+
+    fireEvent.change(getByPlaceholderText('Find a DM or teammate...'), {
+      target: { value: 'Manikanta' },
+    });
+    assert.ok(getByText('Manikanta'));
+
+    fireEvent.click(getByLabelText('Show workspace sidebar'));
+    assert.equal(sidebarOpened, true);
   });
 });

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   Bell,
@@ -72,7 +72,10 @@ interface UserGroupSummary {
 
 export function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  const isDmRoute = location.pathname.startsWith('/app/dm');
+  const wasDmRouteRef = useRef(isDmRoute);
   const {
     user,
     workspaces,
@@ -92,8 +95,15 @@ export function AppShell() {
     customRightHex
   );
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(!isDmRoute);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (isDmRoute !== wasDmRouteRef.current) {
+      wasDmRouteRef.current = isDmRoute;
+      setSidebarOpen(!isDmRoute);
+    }
+  }, [isDmRoute]);
   const [channels, setChannels] = useState<ChannelSummary[]>([]);
   const [dms, setDms] = useState<DmSummary[]>([]);
   const [members, setMembers] = useState<MemberSummary[]>([]);
@@ -207,6 +217,8 @@ export function AppShell() {
         navigate('/app/activity');
       } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
+        setSidebarOpen(false);
+        setMobileMenuOpen(false);
         navigate('/app/dm');
       } else if (e.key === 'Escape') {
         setShowQuickSwitcher(false);
@@ -477,7 +489,12 @@ export function AppShell() {
               key={item.to}
               to={item.to}
               end={item.end}
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                if (item.to === '/app/dm') {
+                  setSidebarOpen(false);
+                }
+              }}
               className={({ isActive }) =>
                 `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
                   isActive
@@ -592,7 +609,10 @@ export function AppShell() {
                 <NavLink
                   key={dm.id}
                   to={`/app/dm/${dm.id}`}
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSidebarOpen(false);
+                  }}
                   className={({ isActive }) =>
                     `flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition ${
                       isActive
@@ -871,7 +891,22 @@ export function AppShell() {
             color: 'rgb(var(--olly-right-text))',
           }}
         >
-          <Outlet context={{ channels, dms, members, userGroups, refreshSidebar: loadSidebarData }} />
+          <Outlet
+            context={{
+              channels,
+              dms,
+              members,
+              userGroups,
+              refreshSidebar: loadSidebarData,
+              openWorkspaceSidebar: () => setSidebarOpen(true),
+              closeWorkspaceSidebar: () => setSidebarOpen(false),
+              openCreateDmModal: () => setShowCreateDmModal(true),
+              openInviteModal: () => {
+                setAddedTeammateInfo(null);
+                setShowInviteModal(true);
+              },
+            }}
+          />
         </main>
       </div>
 
@@ -891,6 +926,12 @@ export function AppShell() {
             key={tab.to}
             to={tab.to}
             end={tab.end}
+            onClick={() => {
+              if (tab.to === '/app/dm') {
+                setSidebarOpen(false);
+                setMobileMenuOpen(false);
+              }
+            }}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${
                 isActive ? 'text-brand-600 dark:text-brand-400' : 'text-slate-500'
